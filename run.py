@@ -20,4 +20,11 @@ def run():
     with (R/'results/cases.csv').open('w',newline='',encoding='utf8') as f:
         w=csv.DictWriter(f,fieldnames=summary[0]);w.writeheader();w.writerows(summary)
     reconcile();return summary
-if __name__=='__main__':print('cases',len(run()))
+if __name__=='__main__':
+    import argparse
+    a=argparse.ArgumentParser();a.add_argument('--local-fares',action='store_true',help='also process a separately supplied WSF extract');args=a.parse_args()
+    print('quarter scenario cases',len(run()))
+    if args.local_fares:
+        from evidence import run_evidence
+        run_evidence()
+        from decision import build;build()

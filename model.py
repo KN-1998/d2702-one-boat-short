@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass,replace
 from collections import defaultdict,deque,Counter
 from functools import lru_cache
+from profiles import profile, groups as party_sizes
 from pathlib import Path
 import csv,math
 R=Path(__file__).resolve().parent
@@ -12,6 +13,9 @@ CROSS={'BI':35,'BR':60}
 Q3={'BI':(457788,453700,813562),'BR':(136302,85060,224046)}
 @dataclass(frozen=True)
 class Case:
+    profile:str='quarter' # or opening-week observed boarding profile
+    return_scale:float=1.0 # unobserved return passenger classes: stress multiplier only
+    historical_decks:bool=False
     shock:str='all' # none, outage, closure, surge, all
     policy:str='fixed' # fixed, lendBI (BR to BI), lendBR (BI to BR), adaptive
     standby:int=0
@@ -37,6 +41,10 @@ class Case:
 class Boat:
     name:str; home:str; port:str; ready:int; typ:str='base'; end:int=100000
     active:int=-100000
+
+def capacity(boat,c):
+    if boat.typ=='foot': return 118,0
+    return 1500,(202 if c.historical_decks and boat.home=='BI' and boat.typ=='base' else c.carcap)
 
 @lru_cache(None)
 def timetable():
@@ -76,7 +84,16 @@ def arrivals(c):
                 peak=d==2 and ((s=='SEA' and 14*60<=mid<17*60+30) or (s=='BR' and 5*60+30<=mid<6*60+20))
                 k=c.demand*(1.3 if c.shock in ('surge','all') and peak else 1)*share/92
                 nc=round(k*car*w/norm);twos=min(nc,round(k*extra*w/norm));walk=round(k*foot*c.foot_ratio/len(slots))
-                for cat,n in (('one',nc-twos),('two',twos),('walk',walk)):
+                vg={'one':nc-twos,'two':twos}
+                if c.profile in ('opening','fare_proxy'):
+                    (cv,px,fw),_=profile(t,r,s); scale=k*92
+                    if c.profile=='fare_proxy' and s!='SEA':
+                        # Fare fields do not observe return foot traffic. Use the earlier quarter
+                        # scenario for those classes only, NOT a fit or an observation.
+                        px=extra*w/(92*norm)*c.return_scale; fw=foot/(92*len(slots))*c.return_scale
+                    cv=round(cv*scale);px=round(px*scale) if cv else 0
+                    vg={f'car{size}':n for size,n in party_sizes(cv,px).items()};walk=round(fw*scale*c.foot_ratio)
+                for cat,n in (*vg.items(),('walk',walk)):
                     if n: events[a].append((r,s,cat,n,t,i))
     return events
 
@@ -99,9 +116,10 @@ def simulate(c=Case(),detail=False):
                 if 5<=t%1440//60<23:
                     actions[t].append((-1,'BR','*',h,''))
     # Inferred crews are attached to boats; dispatch only at advertised slots (foot: daytime windows).
-    q=defaultdict(deque); length=Counter(); locks=defaultdict(list); stats=Counter(); ledger=[]; boarded=Counter(); joined=Counter(); last={}; departures=defaultdict(list); miss=Counter(); completed=Counter(); waits=Counter(); frozen={}; broken=set(); maxq=Counter(); logs=[]; outcomes=Counter()
-    def qty(r,s):return sum(length[r,s,k]*(2 if k=='two' else 1) for k in ('one','two','walk'))
-    def count(k):return 2 if k=='two' else 1
+    q=defaultdict(deque); length=Counter(); locks=defaultdict(list); stats=Counter(); ledger=[]; boarded=Counter(); joined=Counter(); last={}; car_departures=defaultdict(list); departures=defaultdict(list); miss=Counter(); completed=Counter(); waits=Counter(); frozen={}; broken=set(); maxq=Counter(); logs=[]; outcomes=Counter()
+    carcats=('one','two') if c.profile=='quarter' else tuple(sorted({k for batch in requests.values() for _,__,k,*___ in batch if k!='walk'}))
+    def count(k):return 2 if k=='two' else int(k[3:]) if k.startswith('car') else 1
+    def qty(r,s):return sum(length[r,s,k]*count(k) for k in (*carcats,'walk'))
     def dock(r,p,foot):return ('F-'+p) if foot else (p if p!='SEA' else ('S1' if r=='BR' else 'S3'))
     def free(p,a,b):
         return not any(x<b and a<y for x,y in locks[p]) and not (p==c.closed and c.shock in ('all','closure') and a<2880+60*c.close_at+480 and 2880+60*c.close_at<b)
@@ -169,9 +187,9 @@ def simulate(c=Case(),detail=False):
                 if detail and t>=0:logs.append((t,r,s,'','no_hull' if not viable else 'berth',0,0,'',''))
                 continue
             boat=min(viable,key=lambda b:(b.typ=='reserve',b.name!=plan.get(idx),b.ready,b.name));boat.port=z;boat.ready=bnd+unload
-            locks[p1].append((a,t));locks[p2].append((bnd,bnd+unload));seats=118 if foot else 1500;cars=0 if foot else c.carcap;filled=used=0
+            locks[p1].append((a,t));locks[p2].append((bnd,bnd+unload));seats,cars=capacity(boat,c);filled=used=0
             # FIFO within deck classes; ties use arrival + original sailing then group size. Walking queue independent.
-            for cats in (('one','two'),('walk',)):
+            for cats in (carcats,('walk',)):
                 while seats:
                     v=[(q[r,s,k][0][0],q[r,s,k][0][3],k) for k in cats if q[r,s,k]]
                     if not v:break
@@ -183,26 +201,28 @@ def simulate(c=Case(),detail=False):
                     if not item[1]:q[r,s,k].popleft()
             if t>=0:
                 last[r,s]=t;departures[r,s].append(t)
+                if not foot:car_departures[r,s].append(t)
                 stats['legs_'+r]+=1
                 if detail:logs.append((t,r,s,boat.name,'sailed',filled,used,p1,p2))
         if detail:ledger.append((t,*(qty(r,s) for r,s in (('BI','SEA'),('BI','BI'),('BR','SEA'),('BR','BR')))))
     n=sum(n*count(k) for (_,k),n in joined.items());served=sum(n*count(k) for (_,k),n in completed.items()); waiting=sum(n*count(k) for (_,__,k),n in length.items());assert n==served+waiting+stats['in_transit']
     out=dict(arrivals=n,complete=served,waiting=waiting,in_transit=stats['in_transit'],late_board_people=sum(count(k)*n for (_,k),n in miss.items()),person_wait_min=sum(count(k)*n for (_,k),n in waits.items()),peak_queue=max(maxq.values()),scheduled=sum(0<=s[0]<END for s in slots),sailed=sum(stats['legs_'+r] for r in CROSS),broken=','.join(sorted(broken)))
     for r in CROSS:
-        for cat,ks in [('walk',['walk']),('vehicles',['one','two'])]:
+        for cat,ks in [('walk',['walk']),('vehicles',carcats)]:
             out[f'{r}_{cat}_arrivals']=sum(joined[r,k] for k in ks);out[f'{r}_{cat}_complete']=sum(completed[r,k] for k in ks)
     # Censored total wait from entry to boarding (or horizon), including incomplete journeys.
     out['exposure_min']=sum(count(k)*n for (_,k),n in waits.items())+sum(count(k)*(END-a)*n for (_,__,k),queue in q.items() for a,n,*_ in queue)
     # Include waiting of those boarded just before cutoff, but still at sea.
     out['exposure_min']+=stats['transit_wait']
     for r in CROSS:
-        gaps=[]
-        for direction in ('SEA',r):
-            for day in range(4):
-                lo=(24*day+6)*60;hi=lo+16*60
-                times=[lo]+[x for x in departures[r,direction] if lo<x<hi]+[hi]
-                gaps.extend(y-x for x,y in zip(times,times[1:]))
-        out[r+'_max_day_gap']=max(gaps)
+        for label,dep in [('max_day_gap',departures),('car_max_day_gap',car_departures)]:
+            gaps=[]
+            for direction in ('SEA',r):
+                for day in range(4):
+                    lo=(24*day+6)*60;hi=lo+16*60
+                    times=[lo]+[x for x in dep[r,direction] if lo<x<hi]+[hi]
+                    gaps.extend(y-x for x,y in zip(times,times[1:]))
+            out[r+'_'+label]=max(gaps)
     if detail:
         # Include still-waiting eligible groups in the denominator and missed count.
         from bisect import bisect_left
@@ -212,6 +232,3 @@ def simulate(c=Case(),detail=False):
         for k in ('onward_tested','onward_missed','onward_reachable'):out[k]=stats[k]
         return out,logs,ledger
     return out
-
-
-

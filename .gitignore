@@ -4,3 +4,8 @@ __pycache__/
 *.zip
 *.hyper
 hyperd.log
+
+# Operator workbook is marked for internal use: retain row-level extracts locally.
+data/observed_loads.csv
+results/heldout_pairs.csv
+results/triangulation.csv
