@@ -1,0 +1,5 @@
+week,route,plan,observed_unique,matched,unambiguous,no_record,off_grid,median_departure_offset,within_plus10,vessels
+2026-08-12,BI,181,174,174,174,7,0,8.0,95,"Tacoma,Wenatchee"
+2026-08-12,BR,120,110,110,110,10,0,2.0,89,"Chimacum,Kaleetan"
+2026-08-19,BI,181,169,169,169,12,0,3,131,"Tacoma,Wenatchee"
+2026-08-19,BR,120,118,118,118,2,0,2.0,113,"Chimacum,Kaleetan"
