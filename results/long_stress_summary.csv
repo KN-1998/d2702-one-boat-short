@@ -1,0 +1,9 @@
+policy,standby,foot,environments,lower_exposure,equal_exposure,higher_exposure,longer_BR_gap,lower_exposure_but_longer_BR_gap,worst_delta_min,case_id
+fixed,0,0,48830,0,48830,0,0,0,0,0
+lendBI,0,0,48830,30696,0,18134,46384,29647,5230460,44775
+adaptive,0,0,48830,17942,328,30560,33029,14029,5303925,14172
+fixed,1,0,48830,48830,0,0,0,0,-53310,8791
+fixed,0,1,48830,24396,24434,0,0,0,0,0
+fixed,0,2,48830,24396,24434,0,0,0,0,0
+fixed,1,1,48830,48830,0,0,0,0,-53310,27691
+fixed,1,2,48830,48830,0,0,0,0,-53310,27691
