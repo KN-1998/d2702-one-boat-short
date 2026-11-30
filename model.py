@@ -18,6 +18,7 @@ class Case:
     historical_decks:bool=False
     shock:str='all' # none, outage, closure, surge, all
     policy:str='fixed' # fixed, lendBI (BR to BI), lendBR (BI to BR), adaptive
+    loan_minute:int=1800 # earliest permitted departure for a single rescue round trip
     standby:int=0
     foot:int=0
     demand:float=1.0
@@ -107,6 +108,7 @@ def simulate(c=Case(),detail=False):
     slots=timetable(); requests=arrivals(c); actions=defaultdict(list)
     for i,row in enumerate(slots):actions[row[0]].append((i,*row[1:]))
     if c.standby:boats['reserve']=Boat('reserve','BI','SEA',1440+c.mobilize*60,'reserve',1440+(c.mobilize+48)*60,1440+c.mobilize*60)
+    rescue_used=False
     for j in range(c.foot):
         # Separate foot landings; conditional charter permission at BR only; auditable hourly slots.
         h=f'foot{j+1}';start=1440+c.mobilize*60; end=start+36*60
@@ -174,6 +176,12 @@ def simulate(c=Case(),detail=False):
                             # Observed last departure, current queues and release signal only.
                             guard=(t-last.get((b.home,'SEA'),-9999)<c.floor_gap)
                             if guard and qty(other,'SEA')>c.lend_ratio*own:target=other
+                        if c.policy in ('onceBI','onceBR'):
+                            recipient=c.policy[-2:];donor='BR' if recipient=='BI' else 'BI'
+                            # Keep home calls eligible until an actual occupied rescue departs;
+                            # after the single rescue the boat must return via the same corridor.
+                            if b.home==donor and b.port=='SEA' and r==recipient and not rescue_used and c.loan_minute<=t<min(2880,c.loan_minute+180) and qty(r,'SEA'):
+                                target=r
                         # If still at an outstation, return physically before reassignment.
                         if b.port!='SEA':target=b.port
                         if target!=r:continue
@@ -186,7 +194,9 @@ def simulate(c=Case(),detail=False):
                 if t>=0 and not foot:stats['skip_'+r]+=1
                 if detail and t>=0:logs.append((t,r,s,'','no_hull' if not viable else 'berth',0,0,'',''))
                 continue
-            boat=min(viable,key=lambda b:(b.typ=='reserve',b.name!=plan.get(idx),b.ready,b.name));boat.port=z;boat.ready=bnd+unload
+            boat=min(viable,key=lambda b:(b.typ=='reserve',b.name!=plan.get(idx),b.ready,b.name))
+            if c.policy in ('onceBI','onceBR') and boat.typ=='base' and boat.home!=r and s=='SEA':rescue_used=True
+            boat.port=z;boat.ready=bnd+unload
             locks[p1].append((a,t));locks[p2].append((bnd,bnd+unload));seats,cars=capacity(boat,c);filled=used=0
             # FIFO within deck classes; ties use arrival + original sailing then group size. Walking queue independent.
             for cats in (carcats,('walk',)):

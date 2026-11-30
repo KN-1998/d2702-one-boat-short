@@ -19,3 +19,8 @@ class EvidenceTests(unittest.TestCase):
         c=Case(historical_decks=True);self.assertEqual(capacity(Boat('b','BI','BR',0),c)[1],202);self.assertEqual(capacity(Boat('r','BR','BI',0),c)[1],144);self.assertEqual(capacity(Boat('p','BI','BR',0,'foot'),c)[1],0)
     def test_passenger_relief_is_not_car_frequency(self):
         a,b=[simulate(Case(foot=n)) for n in (0,2)];self.assertEqual(a['BR_car_max_day_gap'],b['BR_car_max_day_gap']);self.assertLess(b['BR_max_day_gap'],b['BR_car_max_day_gap'])
+    def test_once_rescue_respects_window_and_location(self):
+        c=Case(policy='onceBR',loan_minute=2160);_,legs,_=simulate(c,True)
+        rescues=[(t,h) for t,r,s,h,st,*_ in legs if st=='sailed' and s=='SEA' and r!=h[:2]]
+        self.assertEqual(1,len(rescues));t,h=rescues[0];self.assertTrue(2160<=t<2340)
+        later=[x for x in legs if x[0]>t and x[3]==h and x[4]=='sailed'];self.assertEqual('BR',later[0][2]);self.assertGreaterEqual(later[0][0],t+65)

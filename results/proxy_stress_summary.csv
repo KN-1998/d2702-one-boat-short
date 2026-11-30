@@ -1,0 +1,9 @@
+strategy,environments,lower_wait,tie_wait,higher_wait,min_delta_wait,max_delta_wait,lower_wait_but_worse_car_gap,worst_environment_in_input_column_order
+adaptive,216,0,0,216,415470,1668570,0,1.5/36/10/1/0/0
+all_backup,216,216,0,0,-6462660,-575700,0,0.5/12/5/0/0/-2
+both_foot,216,108,108,0,-390555,0,0,0.5/12/5/0/0/-2
+fixed,216,0,216,0,0,0,0,0.5/12/5/0/0/-2
+lendBI,216,10,0,206,-656520,8290960,10,1.5/24/10/0/0/0
+onceBR12,216,0,0,216,1607140,19662795,0,1.5/12/10/0/0/-2
+one_foot,216,108,108,0,-207555,0,0,0.5/12/5/0/0/-2
+standby,216,216,0,0,-6139940,-575700,0,0.5/12/5/0/0/-2

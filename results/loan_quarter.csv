@@ -1,0 +1,17 @@
+template,recipient,day_two_start_hour,rescue_departures,actual_rescue_minute,delta_completed,delta_wait_person_minutes,delta_BI_vehicle_gap,delta_BR_vehicle_gap
+quarter,BI,0,0,,0,0,0,0
+quarter,BI,3,0,,0,0,0,0
+quarter,BI,6,0,,0,0,0,0
+quarter,BI,9,0,,0,0,0,0
+quarter,BI,12,0,,0,0,0,0
+quarter,BI,15,0,,0,0,0,0
+quarter,BI,18,0,,0,0,0,0
+quarter,BI,21,0,,0,0,0,0
+quarter,BR,0,0,,0,0,0,0
+quarter,BR,3,0,,0,0,0,0
+quarter,BR,6,0,,0,0,0,0
+quarter,BR,9,0,,0,0,0,0
+quarter,BR,12,1,2180,0,2981610,145,0
+quarter,BR,15,1,2490,0,2706940,150,0
+quarter,BR,18,0,,0,0,0,0
+quarter,BR,21,1,2705,-148,3930460,35,0

@@ -24,7 +24,10 @@ if __name__=='__main__':
     import argparse
     a=argparse.ArgumentParser();a.add_argument('--local-fares',action='store_true',help='also process a separately supplied WSF extract');args=a.parse_args()
     print('quarter scenario cases',len(run()))
+    from loans import build as loan_check
+    loan_check()
     if args.local_fares:
         from evidence import run_evidence
         run_evidence()
         from decision import build;build()
+        loan_check(True)
