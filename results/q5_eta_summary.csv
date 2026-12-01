@@ -1,0 +1,9 @@
+scenario,information,physical_block_sha256,update_schedule,release_minute,visible_eta_changed_reviews,changed_review_reasons,changed_legs,changed_direction_outcomes,changed_queue_recovery,delta_wait_vs_unchanged,recovery_BI_SEA,recovery_BI_BI,recovery_BR_SEA,recovery_BR_BR
+center,unchanged,21a10a7f0d8bb0257a7ceb244354b5c60113d1d4b331ee4a6bf385622c6cf124,[],2880,0,0,0,0,0,0,5375,4080,4775,4610
+center,earlier,21a10a7f0d8bb0257a7ceb244354b5c60113d1d4b331ee4a6bf385622c6cf124,"[[2160,2520]]",2880,22,0,0,0,0,0,5375,4080,4775,4610
+center,later,21a10a7f0d8bb0257a7ceb244354b5c60113d1d4b331ee4a6bf385622c6cf124,"[[2160,3600]]",2880,22,0,0,0,0,0,5375,4080,4775,4610
+center,withdrawn,21a10a7f0d8bb0257a7ceb244354b5c60113d1d4b331ee4a6bf385622c6cf124,"[[2160,null]]",2880,22,0,0,0,0,0,5375,4080,4775,4610
+overlap,unchanged,3356962360c7093b8dfd00d6337d41706bd88a62b5b1f2d08cc3344f7e05c909,[],3600,0,0,0,0,0,0,,5015,3770,3690
+overlap,earlier,3356962360c7093b8dfd00d6337d41706bd88a62b5b1f2d08cc3344f7e05c909,"[[2160,2520]]",3600,38,0,0,0,0,0,,5015,3770,3690
+overlap,later,3356962360c7093b8dfd00d6337d41706bd88a62b5b1f2d08cc3344f7e05c909,"[[2160,3600]]",3600,38,0,0,0,0,0,,5015,3770,3690
+overlap,withdrawn,3356962360c7093b8dfd00d6337d41706bd88a62b5b1f2d08cc3344f7e05c909,"[[2160,null]]",3600,38,0,0,0,0,0,,5015,3770,3690

@@ -103,7 +103,8 @@ def onward():
     with (R/'data/connection.csv').open() as f:rows=list(csv.DictReader(f))
     return sorted((1440*d+int(x['depart_BR']),1440*d+int(x['arrive_PO'])) for d in range(4) for x in rows if x['day_type']==('saturday' if d==3 else 'weekday'))
 
-def simulate(c=Case(),detail=False,*,policy_audit=None,repair_eta_min=2880):
+def simulate(c=Case(),detail=False,*,policy_audit=None,repair_eta_min=2880,
+             repair_updates=(),call_audit=False):
     guarded=c.policy=='guarded'
     if guarded:
         from ferry_policy import Dispatcher, Observation, Hull
@@ -118,6 +119,17 @@ def simulate(c=Case(),detail=False,*,policy_audit=None,repair_eta_min=2880):
     excursion=None
     loan_started=False
     actual_release=1440+60*c.repair_h
+    updates = dict(repair_updates)
+    if len(updates) != len(repair_updates) or any(
+            type(t) is not int or not 1440 < t < min(actual_release, END)
+            or (eta is not None and (type(eta) is not int or eta < t))
+            for t,eta in updates.items()) or (updates and c.shock not in ('all','outage')):
+        raise ValueError('Repair updates require unique pre-release issue times and a nonpast ETA or withdrawal')
+    published_eta = repair_eta_min
+    if call_audit and policy_audit is None:
+        raise ValueError('Call diagnostics require policy_audit')
+    if call_audit:
+        policy_audit['calls'] = []
     closure_start=2880+60*c.close_at
     closure_end=closure_start+480
     initial,plan=reference(5); boats={h:Boat(h,r,s,-2000) for h,(r,s) in initial.items()}
@@ -139,7 +151,7 @@ def simulate(c=Case(),detail=False,*,policy_audit=None,repair_eta_min=2880):
         dispatcher=Dispatcher(slots,CROSS,c.turn,plan=plan)
         for i,(t,r,s,_,_) in enumerate(slots):
             if t-load0>=1440 and s=='SEA':review[t-load0].append((i,t,r))
-    extra_clock=set(review)
+    extra_clock=set(review)|set(updates)
     if guarded or policy_audit is not None:
         if c.shock in ('all','outage'):extra_clock.add(actual_release)
         if c.shock in ('all','closure'):extra_clock.update((closure_start,closure_end))
@@ -181,6 +193,9 @@ def simulate(c=Case(),detail=False,*,policy_audit=None,repair_eta_min=2880):
                 relevant=[b for b in boats.values() if b.typ=='base' and b.home==r]; b=min(relevant,key=lambda b:(b.ready>t,b.ready,b.name));broken.add(b.name)
             observed_incident=True
             for name in sorted(broken):emit(t,'outage_known',boats[name].home,boats[name].port,name,estimate_release=repair_eta_min)
+        if t in updates:
+            published_eta = updates[t]
+            emit(t,'repair_estimate_updated',estimate_release=published_eta)
         if t==actual_release and broken:
             for name in sorted(broken):emit(t,'release_confirmed',boats[name].home,boats[name].port,name)
         if c.shock in ('all','closure') and t==closure_start:
@@ -207,7 +222,7 @@ def simulate(c=Case(),detail=False,*,policy_audit=None,repair_eta_min=2880):
                           for b in boats.values() if b.typ=='base'),
                     tuple((rr,s,ts[-1]) for (rr,s),ts in sorted(car_departures.items()) if ts),
                     active_closure,tuple((p,a,b) for p,intervals in sorted(locks.items()) for a,b in intervals if b>t),
-                    repair_eta_min if broken and t<actual_release else None,c.aux)
+                    published_eta if broken and t<actual_release else None,c.aux)
                 ruling=dispatcher.decide(o)
                 emit(t,'review',r,'SEA',ruling.hull,departure=dep,reason=ruling.reason,
                      vehicle_queue=o.cars,deadline=ruling.deadline,estimate_release=o.eta,
@@ -264,8 +279,17 @@ def simulate(c=Case(),detail=False,*,policy_audit=None,repair_eta_min=2880):
             orig,dest=dock(r,s,foot),dock(r,z,foot);a,bnd=t-load,t+T
             def choose(p,a,b):return p if free(p,a,b) else ('S2' if c.aux and p in ('S1','S3') and free('S2',a,b) else None)
             p1,p2=choose(orig,a,t),choose(dest,bnd,bnd+unload)
-            viable=[b for b in candidates if b.port==s and b.ready<=a and b.active<=a and bnd+unload<=b.end and not(b.name in broken and 1440<=t<1440+60*c.repair_h)]
+            viable=[b for b in candidates if b.port==s and b.ready<=a and b.active<=a and bnd+unload<=b.end and not(b.name in broken and a<actual_release)]
             ruling=pending.pop(idx,None) if guarded else None
+            call = None
+            if call_audit and not foot and 0<=t<END:
+                # Ex-post feasibility of this booked-time replay, not dispatcher information.
+                call = dict(minute=t,route=r,origin=s,destination=z,load_start=a,
+                            origin_primary=orig,destination_primary=dest,
+                            origin_berth=p1,destination_berth=p2,selected_hull='',
+                            viable_hulls=';'.join(b.name for b in viable),
+                            hull_block=int(not viable),berth_block=int(not (p1 and p2)))
+                policy_audit['calls'].append(call)
             returning=guarded and not foot and excursion is not None and excursion[2]=='away' and r==excursion[1] and s==r and t>=excursion[3]
             if not (viable and p1 and p2):
                 if ruling:emit(t,'loan_cancelled',r,s,ruling.hull,reason='no_hull' if not viable else 'berth_changed')
@@ -278,6 +302,8 @@ def simulate(c=Case(),detail=False,*,policy_audit=None,repair_eta_min=2880):
             else:
                 boat=min(viable,key=lambda b:(ruling is not None and b.name==ruling.hull,
                                               b.typ=='reserve',b.name!=plan.get(idx),b.ready,b.name))
+            if call is not None:
+                call['selected_hull']=boat.name
             if ruling:
                 if boat.name==ruling.hull:
                     excursion=(boat.name,r,'away',ruling.back);loan_started=True
