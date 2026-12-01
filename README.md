@@ -30,3 +30,7 @@ See the field-facing operations note in `docs/operations-note.md` and the equal-
 ## Q5 sensitivity: a slip is useful only if the hull and clock agree
 
 `python q5_access.py` runs 224 fixed-allocation comparisons (eight physical environments, 28 access cases each), using matched demand and the same fleet and schedule. With prior permission for every modeled hull, all four directional car-gap targets were met in 8/8 environments with no extra handling time, 5/8 with five extra minutes per S2 operation, and 2/8 with ten. With permission arriving an hour after closure and no added handling time, 4/8 met the target. These are scenario counts, not probabilities. See [the source and assumption record](docs/第五问备用泊位可兑现条件.md), `results/q5_access_*`, and the [operations memo](docs/operations-note.md). This extension does not estimate charter or cross-route dispatch benefits.
+
+## Complete modeling handoff (not a contest paper)
+
+[五问建模完整版](docs/建模完整版.md) ties the original two equations and their adaptations to the five decisions, audited evidence, sensitivities and limits. `python final_audit.py` regenerates the public direction-by-mode cohort, connection, and equal-demand disruption tables. `charter_gate.py` is the conditional procurement gate; it neither predicts benefits from a live queue nor automatically authorizes an award.

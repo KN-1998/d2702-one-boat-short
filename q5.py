@@ -10,7 +10,7 @@ import json
 
 from audit import write
 from ferry_policy import DIRECTIONS, targets
-from model import Case, END, R, arrivals, simulate, timetable
+from model import CLOSURE, OUTAGE, SURGE, Case, END, R, arrivals, simulate, timetable
 
 BASELINE = 'c2fd3ba'
 POLICIES = ('fixed', 'adaptive', 'guarded')
@@ -42,9 +42,9 @@ def demand_hash(c):
 
 def disruption_end(c):
     ends = [0]
-    if c.shock in ('all', 'outage'):
+    if c.shock in OUTAGE:
         ends.append(1440+60*c.repair_h)
-    if c.shock in ('all', 'closure'):
+    if c.shock in CLOSURE:
         ends.append(2880+60*c.close_at+480)
     return max(ends)
 
@@ -71,7 +71,7 @@ def analyze_queue(ledger, reference, start):
 
 
 def paired(case, eta=2880):
-    reference = replace(case, shock='surge' if case.shock in ('all', 'surge') else 'none')
+    reference = replace(case, shock='surge' if case.shock in SURGE else 'none')
     sha = demand_hash(case)
     assert demand_hash(reference) == sha
     ref = [x for x in simulate(reference, True)[2] if x[0]>=0]

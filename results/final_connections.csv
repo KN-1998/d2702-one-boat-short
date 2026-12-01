@@ -1,0 +1,8 @@
+case,demand_sha256,origin,via,onward,transfer_min,tested_boarded,tested_waiting,missed_boarded,tested,missed_original,reachable_by_cutoff
+normal,2ddb48541f479450aa013bba3234d85931e55e5b7c014e9e0b6a6236bbb4acee,SEA,BR,Port Orchard,10,4536,0,0,4536,0,4536
+surge_only,c0326ba4e224590cb10bc03c08e7b1be4cd638270158316368c2d2d4081bb0a0,SEA,BR,Port Orchard,10,4608,0,0,4608,0,4608
+surge_vessels,c0326ba4e224590cb10bc03c08e7b1be4cd638270158316368c2d2d4081bb0a0,SEA,BR,Port Orchard,10,4608,0,486,4608,486,4608
+surge_S1,c0326ba4e224590cb10bc03c08e7b1be4cd638270158316368c2d2d4081bb0a0,SEA,BR,Port Orchard,10,4608,0,639,4608,639,4608
+combined,c0326ba4e224590cb10bc03c08e7b1be4cd638270158316368c2d2d4081bb0a0,SEA,BR,Port Orchard,10,4608,0,1125,4608,1125,4608
+combined_early_S1,c0326ba4e224590cb10bc03c08e7b1be4cd638270158316368c2d2d4081bb0a0,SEA,BR,Port Orchard,10,4608,0,891,4608,891,4608
+combined_S3,c0326ba4e224590cb10bc03c08e7b1be4cd638270158316368c2d2d4081bb0a0,SEA,BR,Port Orchard,10,4608,0,486,4608,486,4608

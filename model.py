@@ -9,6 +9,9 @@ import csv,math
 R=Path(__file__).resolve().parent
 END=5760
 CROSS={'BI':35,'BR':60}
+SURGE=('surge','surge_outage','surge_closure','all')
+OUTAGE=('outage','surge_outage','all')
+CLOSURE=('closure','surge_closure','all')
 # July--September 2026: (vehicles incl driver, accompanying persons, walk-ons).
 Q3={'BI':(457788,453700,813562),'BR':(136302,85060,224046)}
 @dataclass(frozen=True)
@@ -95,7 +98,7 @@ def arrivals(c):
             for lead,share in ((c.early,.4),(5,.6)):
                 a=max(d*1440,t-lead);mid=a%1440-c.tide*60
                 peak=d==2 and ((s=='SEA' and 14*60<=mid<17*60+30) or (s=='BR' and 5*60+30<=mid<6*60+20))
-                k=c.demand*(1.3 if c.shock in ('surge','all') and peak else 1)*share/92
+                k=c.demand*(1.3 if c.shock in SURGE and peak else 1)*share/92
                 nc=round(k*car*w/norm);twos=min(nc,round(k*extra*w/norm));walk=round(k*foot*c.foot_ratio/len(slots))
                 vg={'one':nc-twos,'two':twos}
                 if c.profile in ('opening','fare_proxy'):
@@ -126,7 +129,7 @@ def simulate(c=Case(),detail=False,*,policy_audit=None,repair_eta_min=2880,
         if policy_audit is not None:
             policy_audit['events'].append(dict(minute=tm,event=event,route=r,origin=origin,hull=hull,**evidence))
     if policy_audit is not None:
-        policy_audit.update(events=[],legs=[],direction={},loan_ready_min=None)
+        policy_audit.update(events=[],legs=[],direction={},cohort={},connection={},loan_ready_min=None)
     observed_incident=False
     active_closure=None
     pending={}
@@ -137,7 +140,7 @@ def simulate(c=Case(),detail=False,*,policy_audit=None,repair_eta_min=2880,
     if len(updates) != len(repair_updates) or any(
             type(t) is not int or not 1440 < t < min(actual_release, END)
             or (eta is not None and (type(eta) is not int or eta < t))
-            for t,eta in updates.items()) or (updates and c.shock not in ('all','outage')):
+            for t,eta in updates.items()) or (updates and c.shock not in OUTAGE):
         raise ValueError('Repair updates require unique pre-release issue times and a nonpast ETA or withdrawal')
     published_eta = repair_eta_min
     if call_audit and policy_audit is None:
@@ -169,8 +172,10 @@ def simulate(c=Case(),detail=False,*,policy_audit=None,repair_eta_min=2880,
             if t-load0>=1440 and s=='SEA':review[t-load0].append((i,t,r))
     extra_clock=set(review)|set(updates)
     if guarded or policy_audit is not None:
-        if c.shock in ('all','outage'):extra_clock.add(actual_release)
-        if c.shock in ('all','closure'):extra_clock.update((closure_start,closure_end))
+        if c.shock in OUTAGE:extra_clock.add(actual_release)
+        if c.shock in CLOSURE:extra_clock.update((closure_start,closure_end))
+    cohort=defaultdict(Counter); connection=Counter()
+    def cohort_key(r,s,k): return r,s,'walk' if k=='walk' else 'vehicle_party'
     direction_joined=Counter();direction_completed=Counter();direction_transit=Counter();direction_wait=Counter()
     # Inferred crews are attached to boats; dispatch only at advertised slots (foot: daytime windows).
     q=defaultdict(deque); length=Counter(); locks=defaultdict(list); stats=Counter(); ledger=[]; boarded=Counter(); joined=Counter(); last={}; car_departures=defaultdict(list); departures=defaultdict(list); miss=Counter(); completed=Counter(); waits=Counter(); frozen={}; broken=set(); maxq=Counter(); logs=[]; outcomes=Counter()
@@ -179,7 +184,7 @@ def simulate(c=Case(),detail=False,*,policy_audit=None,repair_eta_min=2880,
     def qty(r,s):return sum(length[r,s,k]*count(k) for k in (*carcats,'walk'))
     def dock(r,p,foot):return ('F-'+p) if foot else (p if p!='SEA' else ('S1' if r=='BR' else 'S3'))
     def free(p,a,b):
-        return not any(x<b and a<y for x,y in locks[p]) and not (p==c.closed and c.shock in ('all','closure') and a<2880+60*c.close_at+480 and 2880+60*c.close_at<b)
+        return not any(x<b and a<y for x,y in locks[p]) and not (p==c.closed and c.shock in CLOSURE and a<2880+60*c.close_at+480 and 2880+60*c.close_at<b)
     def car_queue(r,s):return sum(length[r,s,k] for k in carcats)
     def record(k,n,r,s,a,sched,refi,dep,arr):
         # Warm-up cohort is accounted separately; all 96h cohort totals have the same denominator.
@@ -188,13 +193,21 @@ def simulate(c=Case(),detail=False,*,policy_audit=None,repair_eta_min=2880,
         if policy_audit is not None:
             (direction_completed if arr<=END else direction_transit)[r,s]+=count(k)*n
             direction_wait[r,s]+=(dep-a)*count(k)*n
+            bucket=cohort[cohort_key(r,s,k)]
+            state='completed' if arr<=END else 'in_transit'
+            bucket[state+'_people']+=count(k)*n
+            bucket[state+'_vehicles']+=n if k!='walk' else 0
+            bucket['wait_person_min']+=(dep-a)*count(k)*n
         if detail and r=='BR' and k=='walk' and slots[refi][2]=='SEA':
             # Conditional exposure if these riders needed Port Orchard, not an invented OD share.
             from bisect import bisect_left
             con=onward();j=bisect_left(con,(sched+CROSS[r]+c.transfer,-1));actual=bisect_left(con,(arr+c.transfer,-1))
             if j<len(con):
                 stats['onward_tested']+=n
-                if arr+c.transfer>con[j][0]:stats['onward_missed']+=n
+                connection['tested_boarded']+=n
+                if arr+c.transfer>con[j][0]:
+                    stats['onward_missed']+=n
+                    connection['missed_boarded']+=n
                 if actual<len(con) and con[actual][1]<=END:stats['onward_reachable']+=n
 
         if arr<=END:
@@ -204,7 +217,7 @@ def simulate(c=Case(),detail=False,*,policy_audit=None,repair_eta_min=2880,
     for t in sorted(set(actions)|set(requests)|extra_clock|{0,1440,2880,END}):
         if t>END:break
         # Warm up vessels only. Explicit empty queue at time zero, no hidden initial passengers.
-        if t==1440 and c.shock in ('all','outage'):
+        if t==1440 and c.shock in OUTAGE:
             for r in ('BI','BR'):
                 relevant=[b for b in boats.values() if b.typ=='base' and b.home==r]; b=min(relevant,key=lambda b:(b.ready>t,b.ready,b.name));broken.add(b.name)
             observed_incident=True
@@ -214,9 +227,9 @@ def simulate(c=Case(),detail=False,*,policy_audit=None,repair_eta_min=2880,
             emit(t,'repair_estimate_updated',estimate_release=published_eta)
         if t==actual_release and broken:
             for name in sorted(broken):emit(t,'release_confirmed',boats[name].home,boats[name].port,name)
-        if c.shock in ('all','closure') and t==closure_start:
+        if c.shock in CLOSURE and t==closure_start:
             observed_incident=True;active_closure=c.closed;emit(t,'closure_confirmed',berth=c.closed)
-        if c.shock in ('all','closure') and t==closure_end:
+        if c.shock in CLOSURE and t==closure_end:
             active_closure=None;emit(t,'reopening_confirmed',berth=c.closed)
         if guarded and excursion is not None and excursion[2]=='sailing_home' and boats[excursion[0]].ready<=t:
             name,r,_,_=excursion
@@ -226,7 +239,11 @@ def simulate(c=Case(),detail=False,*,policy_audit=None,repair_eta_min=2880,
             excursion=None
         for r,s,k,n,st,idx in requests.get(t,()) if t>=0 else ():
             q[r,s,k].append([t,n,st,idx]);length[r,s,k]+=n;joined[r,k]+=n
-            if policy_audit is not None:direction_joined[r,s]+=count(k)*n
+            if policy_audit is not None:
+                direction_joined[r,s]+=count(k)*n
+                bucket=cohort[cohort_key(r,s,k)]
+                bucket['arrived_people']+=count(k)*n
+                bucket['arrived_vehicles']+=n if k!='walk' else 0
         for r,s in (('BI','BI'),('BI','SEA'),('BR','BR'),('BR','SEA')):maxq[r,s]=max(maxq[r,s],qty(r,s))
         if guarded and observed_incident and not loan_started:
             for idx,dep,r in review.get(t,()):
@@ -420,6 +437,15 @@ def simulate(c=Case(),detail=False,*,policy_audit=None,repair_eta_min=2880,
             policy_audit['direction'][r,s]=dict(arrivals=direction_joined[r,s],completed=direction_completed[r,s],
                 in_transit=direction_transit[r,s],waiting=remaining,wait_person_min=exposure,
                 passenger_max_gap_min=gaps(departures[r,s]),car_max_gap_min=gaps(car_departures[r,s]))
+        for r,s in DIRECTIONS:
+            for mode,ks in (('walk',('walk',)),('vehicle_party',carcats)):
+                bucket=cohort[r,s,mode]
+                bucket['waiting_people']=sum(count(k)*length[r,s,k] for k in ks)
+                bucket['waiting_vehicles']=sum(length[r,s,k] for k in ks) if mode=='vehicle_party' else 0
+                bucket['wait_person_min']+=sum(count(k)*(END-at)*n for k in ks for at,n,*_ in q[r,s,k])
+                fields=('arrived_people','arrived_vehicles','completed_people','completed_vehicles',
+                        'in_transit_people','in_transit_vehicles','waiting_people','waiting_vehicles','wait_person_min')
+                policy_audit['cohort'][r,s,mode]={f:bucket[f] for f in fields}
         assert sum(d['wait_person_min'] for d in policy_audit['direction'].values())==out['exposure_min']
         policy_audit['events'].sort(key=lambda row:row['minute'])
     if detail:
@@ -427,7 +453,11 @@ def simulate(c=Case(),detail=False,*,policy_audit=None,repair_eta_min=2880,
         from bisect import bisect_left
         con=onward()
         for _,n,st,i in q['BR','SEA','walk']:
-            if bisect_left(con,(st+CROSS['BR']+c.transfer,-1))<len(con):stats['onward_tested']+=n;stats['onward_missed']+=n
+            if bisect_left(con,(st+CROSS['BR']+c.transfer,-1))<len(con):
+                stats['onward_tested']+=n;stats['onward_missed']+=n
+                connection['tested_waiting']+=n
+        if policy_audit is not None:
+            policy_audit['connection']={key:connection[key] for key in ('tested_boarded','tested_waiting','missed_boarded')}
         for k in ('onward_tested','onward_missed','onward_reachable'):out[k]=stats[k]
         return out,logs,ledger
     return out
