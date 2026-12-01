@@ -38,6 +38,18 @@ class Case:
     lend_ratio:float=1.5
     floor_gap:int=150 # max age at hub before donor is protected
 
+@dataclass(frozen=True)
+class AlternateBerth:
+    """S2 permit by modeled hull, known from confirmed_at; added minutes per S2 operation."""
+    hulls: frozenset[str]
+    confirmed_at: int
+    extra_minutes: int
+
+    def __post_init__(self):
+        if type(self.confirmed_at) is not int or type(self.extra_minutes) is not int or self.extra_minutes < 0:
+            raise ValueError('S2 confirmation must be a minute and extra time a nonnegative integer')
+
+
 @dataclass
 class Boat:
     name:str; home:str; port:str; ready:int; typ:str='base'; end:int=100000
@@ -104,7 +116,9 @@ def onward():
     return sorted((1440*d+int(x['depart_BR']),1440*d+int(x['arrive_PO'])) for d in range(4) for x in rows if x['day_type']==('saturday' if d==3 else 'weekday'))
 
 def simulate(c=Case(),detail=False,*,policy_audit=None,repair_eta_min=2880,
-             repair_updates=(),call_audit=False):
+             repair_updates=(),call_audit=False,alternate=None):
+    if alternate is not None and (c.aux or c.policy != 'fixed' or c.standby or c.foot):
+        raise ValueError('Hull-specific S2 is supported only in fixed fleet replay, without a charter or blanket S2')
     guarded=c.policy=='guarded'
     if guarded:
         from ferry_policy import Dispatcher, Observation, Hull
@@ -133,6 +147,8 @@ def simulate(c=Case(),detail=False,*,policy_audit=None,repair_eta_min=2880,
     closure_start=2880+60*c.close_at
     closure_end=closure_start+480
     initial,plan=reference(5); boats={h:Boat(h,r,s,-2000) for h,(r,s) in initial.items()}
+    if alternate is not None and not alternate.hulls <= initial.keys():
+        raise ValueError('S2 permit references unknown hulls')
     slots=timetable(); requests=arrivals(c); actions=defaultdict(list)
     for i,row in enumerate(slots):actions[row[0]].append((i,*row[1:]))
     if c.standby:boats['reserve']=Boat('reserve','BI','SEA',1440+c.mobilize*60,'reserve',1440+(c.mobilize+48)*60,1440+c.mobilize*60)
@@ -277,9 +293,33 @@ def simulate(c=Case(),detail=False,*,policy_audit=None,repair_eta_min=2880,
                         if target!=r:continue
                     candidates.append(b)
             orig,dest=dock(r,s,foot),dock(r,z,foot);a,bnd=t-load,t+T
-            def choose(p,a,b):return p if free(p,a,b) else ('S2' if c.aux and p in ('S1','S3') and free('S2',a,b) else None)
-            p1,p2=choose(orig,a,t),choose(dest,bnd,bnd+unload)
-            viable=[b for b in candidates if b.port==s and b.ready<=a and b.active<=a and bnd+unload<=b.end and not(b.name in broken and a<actual_release)]
+            def choose(p,start,end):
+                return p if free(p,start,end) else ('S2' if c.aux and p in ('S1','S3') and free('S2',start,end) else None)
+            def available(h,load_start,ready_after):
+                return (h.port==s and h.ready<=load_start and h.active<=load_start and ready_after<=h.end
+                        and not (h.name in broken and load_start<actual_release))
+            ready=bnd+unload
+            p1,p2=choose(orig,a,t),choose(dest,bnd,ready)
+            ordinary=[h for h in candidates if available(h,a,ready)]
+            viable=ordinary
+            operations={}
+            if alternate is not None:
+                extra=alternate.extra_minutes
+                for h in ordinary:
+                    # Primary preferred; at most one of the ports is Seattle. A permit arriving
+                    # after loading begins cannot rescue this booked sailing, even for inbound S2.
+                    start,end=a,ready
+                    op,dp=p1,p2
+                    if h.name in alternate.hulls:
+                        if not op and orig in ('S1','S3') and free('S2',a-extra,t):
+                            op,start='S2',a-extra
+                        if not dp and dest in ('S1','S3') and free('S2',bnd,ready+extra):
+                            dp,end='S2',ready+extra
+                    if op and dp and available(h,start,end) and (
+                            'S2' not in (op,dp) or alternate.confirmed_at<=start):
+                        operations[h.name]=(op,dp,start,end)
+                viable=[h for h in ordinary if h.name in operations]
+            berth_ok=bool(p1 and p2) if alternate is None or not viable else True
             ruling=pending.pop(idx,None) if guarded else None
             call = None
             if call_audit and not foot and 0<=t<END:
@@ -288,10 +328,10 @@ def simulate(c=Case(),detail=False,*,policy_audit=None,repair_eta_min=2880,
                             origin_primary=orig,destination_primary=dest,
                             origin_berth=p1,destination_berth=p2,selected_hull='',
                             viable_hulls=';'.join(b.name for b in viable),
-                            hull_block=int(not viable),berth_block=int(not (p1 and p2)))
+                            hull_block=int(not ordinary),berth_block=int(not berth_ok))
                 policy_audit['calls'].append(call)
             returning=guarded and not foot and excursion is not None and excursion[2]=='away' and r==excursion[1] and s==r and t>=excursion[3]
-            if not (viable and p1 and p2):
+            if not (viable and berth_ok):
                 if ruling:emit(t,'loan_cancelled',r,s,ruling.hull,reason='no_hull' if not viable else 'berth_changed')
                 if returning:emit(t,'return_blocked',r,s,excursion[0],reason='no_hull' if not viable else 'berth_changed')
                 if t>=0 and not foot:stats['skip_'+r]+=1
@@ -302,8 +342,13 @@ def simulate(c=Case(),detail=False,*,policy_audit=None,repair_eta_min=2880,
             else:
                 boat=min(viable,key=lambda b:(ruling is not None and b.name==ruling.hull,
                                               b.typ=='reserve',b.name!=plan.get(idx),b.ready,b.name))
+            if alternate is not None:
+                p1,p2,a,ready=operations[boat.name]
+                unload=ready-bnd
             if call is not None:
-                call['selected_hull']=boat.name
+                call.update(selected_hull=boat.name,origin_berth=p1,destination_berth=p2,load_start=a)
+                if alternate is not None:
+                    call['ready_after']=ready
             if ruling:
                 if boat.name==ruling.hull:
                     excursion=(boat.name,r,'away',ruling.back);loan_started=True

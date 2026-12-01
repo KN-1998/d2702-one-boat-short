@@ -26,3 +26,7 @@ See the field-facing operations note in `docs/operations-note.md` and the equal-
 ## Q5 follow-up: berth permission versus dispatch
 
 `python q5_followup.py` rebuilds the 32 paired berth/policy runs and the eight repair-information runs. Alternate berth permission is compared against no permission under **each** policy; guarded dispatch is compared against fixed assignment with identical permission. Both routes meet the directional vehicle-gap targets in all eight alternate-berth environments, but the guarded rule never borrows a vessel and has no separate gain. A target can be met while queues remain above the same-demand reference at hour 96. See `docs/第五问泊位与信息续验.md` for source pages, assumptions, first blocked call and paired output index.
+
+## Q5 sensitivity: a slip is useful only if the hull and clock agree
+
+`python q5_access.py` runs 224 fixed-allocation comparisons (eight physical environments, 28 access cases each), using matched demand and the same fleet and schedule. With prior permission for every modeled hull, all four directional car-gap targets were met in 8/8 environments with no extra handling time, 5/8 with five extra minutes per S2 operation, and 2/8 with ten. With permission arriving an hour after closure and no added handling time, 4/8 met the target. These are scenario counts, not probabilities. See [the source and assumption record](docs/第五问备用泊位可兑现条件.md), `results/q5_access_*`, and the [operations memo](docs/operations-note.md). This extension does not estimate charter or cross-route dispatch benefits.
