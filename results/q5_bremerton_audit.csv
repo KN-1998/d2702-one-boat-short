@@ -1,0 +1,3 @@
+role,minute,route,origin,destination,hull,previous_port,previous_ready,load_start,unload_start,ready_after,origin_berth,destination_berth,capacity_people,capacity_cars,before_people,before_cars,boarded_people,boarded_cars,boarded_vehicle_people,boarded_walk_people,after_people,after_cars,nearby_bookings,previous_queue_event_minute,previous_queue_people,total_SEA_BR_wait_person_min,network_wait_person_min
+previous_hull_leg,4075,BR,BR,SEA,BR2,BR,3613,4073,4135,4138,BR,S1,1500,144,1274,388,876,144,228,648,398,244,,,,,
+post_reopening_leg,4145,BR,SEA,BR,BR2,SEA,4138,4143,4205,4208,S1,BR,1500,144,1527,498,949,144,229,720,578,354,S1:4135:4138,4140,1527,847865,7220150

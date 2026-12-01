@@ -1,0 +1,4 @@
+policy,environments,BI_car_target_met,BR_car_target_met,any_direction_extra_wait,both_car_targets_met,any_direction_worse_car_gap,any_recovery_censored,any_loan_departed,any_cross_departure,lower_wait,tied_wait,higher_wait,min_delta_wait,max_delta_wait
+fixed,216,216,108,0,108,0,0,0,0,0,216,0,0,0
+adaptive,216,216,36,216,36,180,216,0,36,0,0,216,415470,1668570
+guarded,216,216,108,0,108,0,0,0,0,0,216,0,0,0

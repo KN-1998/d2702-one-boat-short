@@ -17,7 +17,7 @@ class Case:
     return_scale:float=1.0 # unobserved return passenger classes: stress multiplier only
     historical_decks:bool=False
     shock:str='all' # none, outage, closure, surge, all
-    policy:str='fixed' # fixed, lendBI (BR to BI), lendBR (BI to BR), adaptive
+    policy:str='fixed' # fixed, lendBI (BR to BI), lendBR (BI to BR), adaptive, guarded
     loan_minute:int=1800 # earliest permitted departure for a single rescue round trip
     standby:int=0
     foot:int=0
@@ -103,7 +103,23 @@ def onward():
     with (R/'data/connection.csv').open() as f:rows=list(csv.DictReader(f))
     return sorted((1440*d+int(x['depart_BR']),1440*d+int(x['arrive_PO'])) for d in range(4) for x in rows if x['day_type']==('saturday' if d==3 else 'weekday'))
 
-def simulate(c=Case(),detail=False):
+def simulate(c=Case(),detail=False,*,policy_audit=None,repair_eta_min=2880):
+    guarded=c.policy=='guarded'
+    if guarded:
+        from ferry_policy import Dispatcher, Observation, Hull
+    def emit(tm,event,r='',origin='',hull='',**evidence):
+        if policy_audit is not None:
+            policy_audit['events'].append(dict(minute=tm,event=event,route=r,origin=origin,hull=hull,**evidence))
+    if policy_audit is not None:
+        policy_audit.update(events=[],legs=[],direction={},loan_ready_min=None)
+    observed_incident=False
+    active_closure=None
+    pending={}
+    excursion=None
+    loan_started=False
+    actual_release=1440+60*c.repair_h
+    closure_start=2880+60*c.close_at
+    closure_end=closure_start+480
     initial,plan=reference(5); boats={h:Boat(h,r,s,-2000) for h,(r,s) in initial.items()}
     slots=timetable(); requests=arrivals(c); actions=defaultdict(list)
     for i,row in enumerate(slots):actions[row[0]].append((i,*row[1:]))
@@ -117,6 +133,17 @@ def simulate(c=Case(),detail=False):
             for t in range(start+10,end,60):
                 if 5<=t%1440//60<23:
                     actions[t].append((-1,'BR','*',h,''))
+    review=defaultdict(list)
+    load0=c.turn//2
+    if guarded:
+        dispatcher=Dispatcher(slots,CROSS,c.turn,plan=plan)
+        for i,(t,r,s,_,_) in enumerate(slots):
+            if t-load0>=1440 and s=='SEA':review[t-load0].append((i,t,r))
+    extra_clock=set(review)
+    if guarded or policy_audit is not None:
+        if c.shock in ('all','outage'):extra_clock.add(actual_release)
+        if c.shock in ('all','closure'):extra_clock.update((closure_start,closure_end))
+    direction_joined=Counter();direction_completed=Counter();direction_transit=Counter();direction_wait=Counter()
     # Inferred crews are attached to boats; dispatch only at advertised slots (foot: daytime windows).
     q=defaultdict(deque); length=Counter(); locks=defaultdict(list); stats=Counter(); ledger=[]; boarded=Counter(); joined=Counter(); last={}; car_departures=defaultdict(list); departures=defaultdict(list); miss=Counter(); completed=Counter(); waits=Counter(); frozen={}; broken=set(); maxq=Counter(); logs=[]; outcomes=Counter()
     carcats=('one','two') if c.profile=='quarter' else tuple(sorted({k for batch in requests.values() for _,__,k,*___ in batch if k!='walk'}))
@@ -125,10 +152,14 @@ def simulate(c=Case(),detail=False):
     def dock(r,p,foot):return ('F-'+p) if foot else (p if p!='SEA' else ('S1' if r=='BR' else 'S3'))
     def free(p,a,b):
         return not any(x<b and a<y for x,y in locks[p]) and not (p==c.closed and c.shock in ('all','closure') and a<2880+60*c.close_at+480 and 2880+60*c.close_at<b)
-    def record(k,n,r,tm,a,sched,refi,dep,arr):
+    def car_queue(r,s):return sum(length[r,s,k] for k in carcats)
+    def record(k,n,r,s,a,sched,refi,dep,arr):
         # Warm-up cohort is accounted separately; all 96h cohort totals have the same denominator.
         if not 0<=a<END:return
         boarded[r,k]+=n
+        if policy_audit is not None:
+            (direction_completed if arr<=END else direction_transit)[r,s]+=count(k)*n
+            direction_wait[r,s]+=(dep-a)*count(k)*n
         if detail and r=='BR' and k=='walk' and slots[refi][2]=='SEA':
             # Conditional exposure if these riders needed Port Orchard, not an invented OD share.
             from bisect import bisect_left
@@ -142,15 +173,49 @@ def simulate(c=Case(),detail=False):
             completed[r,k]+=n;waits[r,k]+=(dep-a)*n;outcomes[r,k,dep-a]+=n
             if dep>sched:miss[r,k]+=n
         else:stats['in_transit']+=count(k)*n;stats['transit_wait']+=(dep-a)*count(k)*n
-    for t in sorted(set(actions)|set(requests)|{0,1440,2880,END}):
+    for t in sorted(set(actions)|set(requests)|extra_clock|{0,1440,2880,END}):
         if t>END:break
         # Warm up vessels only. Explicit empty queue at time zero, no hidden initial passengers.
         if t==1440 and c.shock in ('all','outage'):
             for r in ('BI','BR'):
                 relevant=[b for b in boats.values() if b.typ=='base' and b.home==r]; b=min(relevant,key=lambda b:(b.ready>t,b.ready,b.name));broken.add(b.name)
+            observed_incident=True
+            for name in sorted(broken):emit(t,'outage_known',boats[name].home,boats[name].port,name,estimate_release=repair_eta_min)
+        if t==actual_release and broken:
+            for name in sorted(broken):emit(t,'release_confirmed',boats[name].home,boats[name].port,name)
+        if c.shock in ('all','closure') and t==closure_start:
+            observed_incident=True;active_closure=c.closed;emit(t,'closure_confirmed',berth=c.closed)
+        if c.shock in ('all','closure') and t==closure_end:
+            active_closure=None;emit(t,'reopening_confirmed',berth=c.closed)
+        if guarded and excursion is not None and excursion[2]=='sailing_home' and boats[excursion[0]].ready<=t:
+            name,r,_,_=excursion
+            ready_at=boats[name].ready
+            emit(ready_at,'loan_home_ready',r,'SEA',name)
+            if policy_audit is not None:policy_audit['loan_ready_min']=ready_at
+            excursion=None
         for r,s,k,n,st,idx in requests.get(t,()) if t>=0 else ():
             q[r,s,k].append([t,n,st,idx]);length[r,s,k]+=n;joined[r,k]+=n
+            if policy_audit is not None:direction_joined[r,s]+=count(k)*n
         for r,s in (('BI','BI'),('BI','SEA'),('BR','BR'),('BR','SEA')):maxq[r,s]=max(maxq[r,s],qty(r,s))
+        if guarded and observed_incident and not loan_started:
+            for idx,dep,r in review.get(t,()):
+                if pending or excursion is not None:
+                    emit(t,'review',r,'SEA',departure=dep,reason='other_loan_pending')
+                    continue
+                o=Observation(t,dep,r,car_queue(r,'SEA'),
+                    tuple(Hull(b.name,b.home,b.port,b.ready,b.name not in broken or t>=actual_release)
+                          for b in boats.values() if b.typ=='base'),
+                    tuple((rr,s,ts[-1]) for (rr,s),ts in sorted(car_departures.items()) if ts),
+                    active_closure,tuple((p,a,b) for p,intervals in sorted(locks.items()) for a,b in intervals if b>t),
+                    repair_eta_min if broken and t<actual_release else None,c.aux)
+                ruling=dispatcher.decide(o)
+                emit(t,'review',r,'SEA',ruling.hull,departure=dep,reason=ruling.reason,
+                     vehicle_queue=o.cars,deadline=ruling.deadline,estimate_release=o.eta,
+                     berth=o.closed_now,planned_return=ruling.back,
+                     hull_state=';'.join(f'{h.name}:{h.port}:{h.ready}:{int(h.released)}' for h in o.hulls),
+                     last_car=';'.join(f'{rr}:{s}:{last}' for rr,s,last in o.last_car),
+                     berth_bookings=';'.join(f'{p}:{a}:{b}' for p,a,b in o.locks))
+                if ruling.hull:pending[idx]=ruling
         for idx,r,s,z,grade in actions.get(t,()):
             foot=idx==-1
             if foot:h=z;s=boats[h].port;z=r if s=='SEA' else 'SEA'
@@ -162,6 +227,13 @@ def simulate(c=Case(),detail=False):
                     if b.typ=='foot':continue
                     if b.typ=='reserve':
                         if t<b.active:continue
+                    elif guarded:
+                        if b.name in {p.hull for key,p in pending.items() if key!=idx}:continue
+                        if idx in pending and b.name==pending[idx].hull:pass
+                        elif excursion is not None and b.name==excursion[0]:
+                            _,loan_route,stage,earliest=excursion
+                            if not (stage=='away' and r==loan_route and s==r and t>=earliest):continue
+                        elif b.home!=r:continue
                     elif t<1440 or c.policy=='fixed' or c.shock=='none':
                         if b.home!=r:continue
                     else:
@@ -175,7 +247,10 @@ def simulate(c=Case(),detail=False):
                             other='BR' if b.home=='BI' else 'BI'; own=max(1,qty(b.home,'SEA'))
                             # Observed last departure, current queues and release signal only.
                             guard=(t-last.get((b.home,'SEA'),-9999)<c.floor_gap)
-                            if guard and qty(other,'SEA')>c.lend_ratio*own:target=other
+                            if guard and qty(other,'SEA')>c.lend_ratio*own:
+                                target=other
+                                if other==r and s=='SEA' and b.ready<=t-load:
+                                    emit(t,'legacy_trigger',r,s,b.name,own_people=own,recipient_people=qty(other,'SEA'))
                         if c.policy in ('onceBI','onceBR'):
                             recipient=c.policy[-2:];donor='BR' if recipient=='BI' else 'BI'
                             # Keep home calls eligible until an actual occupied rescue departs;
@@ -190,26 +265,58 @@ def simulate(c=Case(),detail=False):
             def choose(p,a,b):return p if free(p,a,b) else ('S2' if c.aux and p in ('S1','S3') and free('S2',a,b) else None)
             p1,p2=choose(orig,a,t),choose(dest,bnd,bnd+unload)
             viable=[b for b in candidates if b.port==s and b.ready<=a and b.active<=a and bnd+unload<=b.end and not(b.name in broken and 1440<=t<1440+60*c.repair_h)]
+            ruling=pending.pop(idx,None) if guarded else None
+            returning=guarded and not foot and excursion is not None and excursion[2]=='away' and r==excursion[1] and s==r and t>=excursion[3]
             if not (viable and p1 and p2):
+                if ruling:emit(t,'loan_cancelled',r,s,ruling.hull,reason='no_hull' if not viable else 'berth_changed')
+                if returning:emit(t,'return_blocked',r,s,excursion[0],reason='no_hull' if not viable else 'berth_changed')
                 if t>=0 and not foot:stats['skip_'+r]+=1
                 if detail and t>=0:logs.append((t,r,s,'','no_hull' if not viable else 'berth',0,0,'',''))
                 continue
-            boat=min(viable,key=lambda b:(b.typ=='reserve',b.name!=plan.get(idx),b.ready,b.name))
+            if returning and any(b.name==excursion[0] for b in viable):
+                boat=boats[excursion[0]]
+            else:
+                boat=min(viable,key=lambda b:(ruling is not None and b.name==ruling.hull,
+                                              b.typ=='reserve',b.name!=plan.get(idx),b.ready,b.name))
+            if ruling:
+                if boat.name==ruling.hull:
+                    excursion=(boat.name,r,'away',ruling.back);loan_started=True
+                    emit(t,'loan_departed',r,s,boat.name,planned_return=ruling.back)
+                else:emit(t,'loan_cancelled',r,s,ruling.hull,reason='ordinary_hull_available')
+            elif returning and boat.name==excursion[0]:
+                excursion=(boat.name,r,'sailing_home',t)
+                emit(t,'loan_return_departed',r,s,boat.name,home_ready_min=bnd+unload)
+            elif not guarded and boat.typ=='base' and boat.home!=r:
+                emit(t,'cross_departure',r,s,boat.name,donor=boat.home)
+            if policy_audit is not None and t>=0:
+                before=(qty(r,s),car_queue(r,s),boat.port,boat.ready,*capacity(boat,c),
+                        tuple(f'{p}:{x}:{y}' for p,lo,hi in ((p1,a,t),(p2,bnd,bnd+unload))
+                              for x,y in locks[p] if x<hi+10 and y>lo-10))
             if c.policy in ('onceBI','onceBR') and boat.typ=='base' and boat.home!=r and s=='SEA':rescue_used=True
             boat.port=z;boat.ready=bnd+unload
             locks[p1].append((a,t));locks[p2].append((bnd,bnd+unload));seats,cars=capacity(boat,c);filled=used=0
             # FIFO within deck classes; ties use arrival + original sailing then group size. Walking queue independent.
+            loaded_cars_people=0
             for cats in (carcats,('walk',)):
                 while seats:
                     v=[(q[r,s,k][0][0],q[r,s,k][0][3],k) for k in cats if q[r,s,k]]
                     if not v:break
                     _,__,k=min(v);item=q[r,s,k][0];need=count(k);n=min(item[1],seats//need,cars if k!='walk' else item[1]);
                     if n<=0 or item[0]+(c.transfer if foot else 0)>t-load:break
-                    record(k,n,r,t,item[0],item[2],item[3],t,bnd);seats-=n*need;filled+=n*need
-                    if k!='walk':cars-=n;used+=n
+                    record(k,n,r,s,item[0],item[2],item[3],t,bnd);seats-=n*need;filled+=n*need
+                    if k!='walk':cars-=n;used+=n;loaded_cars_people+=n*need
                     item[1]-=n;length[r,s,k]-=n
                     if not item[1]:q[r,s,k].popleft()
             if t>=0:
+                if policy_audit is not None:
+                    prev_p,prev_c,prev_pos,prev_ready,seat_limit,deck_limit,other_locks=before
+                    policy_audit['legs'].append(dict(minute=t,route=r,origin=s,destination=z,hull=boat.name,
+                        previous_port=prev_pos,previous_ready=prev_ready,load_start=a,unload_start=bnd,
+                        ready_after=boat.ready,origin_berth=p1,destination_berth=p2,capacity_people=seat_limit,
+                        capacity_cars=deck_limit,before_people=prev_p,before_cars=prev_c,
+                        boarded_people=filled,boarded_cars=used,boarded_vehicle_people=loaded_cars_people,
+                        boarded_walk_people=filled-loaded_cars_people,after_people=qty(r,s),after_cars=car_queue(r,s),
+                        nearby_bookings=';'.join(other_locks)))
                 last[r,s]=t;departures[r,s].append(t)
                 if not foot:car_departures[r,s].append(t)
                 stats['legs_'+r]+=1
@@ -233,6 +340,17 @@ def simulate(c=Case(),detail=False):
                     times=[lo]+[x for x in dep[r,direction] if lo<x<hi]+[hi]
                     gaps.extend(y-x for x,y in zip(times,times[1:]))
             out[r+'_'+label]=max(gaps)
+    if policy_audit is not None:
+        from ferry_policy import DIRECTIONS,gaps
+        for r,s in DIRECTIONS:
+            remaining=qty(r,s)
+            assert direction_joined[r,s]==direction_completed[r,s]+direction_transit[r,s]+remaining
+            exposure=direction_wait[r,s]+sum(count(k)*(END-at)*n for k in (*carcats,'walk') for at,n,*_ in q[r,s,k])
+            policy_audit['direction'][r,s]=dict(arrivals=direction_joined[r,s],completed=direction_completed[r,s],
+                in_transit=direction_transit[r,s],waiting=remaining,wait_person_min=exposure,
+                passenger_max_gap_min=gaps(departures[r,s]),car_max_gap_min=gaps(car_departures[r,s]))
+        assert sum(d['wait_person_min'] for d in policy_audit['direction'].values())==out['exposure_min']
+        policy_audit['events'].sort(key=lambda row:row['minute'])
     if detail:
         # Include still-waiting eligible groups in the denominator and missed count.
         from bisect import bisect_left

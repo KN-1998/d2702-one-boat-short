@@ -1,0 +1,16 @@
+environment,package,passing_tested_offsets_h,latest_tested_effective_mobilize_h,latest_comparison_saved_wait_person_min,best_tested_mobilize_h,best_tested_saved_wait_person_min,status
+central,reserve,2/4/8/12/16,16,2710705,2,3727470,quote_required
+central,one_foot,2/4/8/12/16/24/32/40/48,48,800,8,285065,quote_required
+central,two_foot,2/4/8/12/16/24/32/40/48,48,1600,8,372500,quote_required
+central,reserve_one_foot,2/4/8/12/16,16,2987335,4,3910710,quote_required
+central,reserve_two_foot,2/4/8/12/16,16,3062035,4,3988970,quote_required
+auxiliary,reserve,2/4/8/12/16,16,2710705,2,3727470,quote_required
+auxiliary,one_foot,2/4/8/12/16/24/32/40/48,48,800,8,41045,quote_required
+auxiliary,two_foot,2/4/8/12/16/24/32/40/48,48,1600,2,57245,quote_required
+auxiliary,reserve_one_foot,2/4/8/12/16,16,2736825,2,3737410,quote_required
+auxiliary,reserve_two_foot,2/4/8/12/16,16,2739645,2,3752985,quote_required
+no_foot_landing,reserve,2/4/8/12/16,16,2710705,2,3727470,quote_required
+no_foot_landing,one_foot,,,,,,no_tested_operational_pass
+no_foot_landing,two_foot,,,,,,no_tested_operational_pass
+no_foot_landing,reserve_one_foot,,,,,,no_tested_operational_pass
+no_foot_landing,reserve_two_foot,,,,,,no_tested_operational_pass

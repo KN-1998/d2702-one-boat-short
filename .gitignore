@@ -9,3 +9,5 @@ hyperd.log
 data/observed_loads.csv
 results/heldout_pairs.csv
 results/triangulation.csv
+# Local-only expanded fare-proxy comparisons; publish aggregate Q5 counts only.
+results/q5_private_*.csv
