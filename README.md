@@ -33,4 +33,6 @@ See the field-facing operations note in `docs/operations-note.md` and the equal-
 
 ## Complete modeling handoff (not a contest paper)
 
+[版本更新（2026-12-02）](docs/版本更新.md) records what changed from the `6758281` handoff to the `3028b0b` model snapshot.
+
 [五问建模完整版](docs/建模完整版.md) ties the original two equations and their adaptations to the five decisions, audited evidence, sensitivities and limits. `python final_audit.py` regenerates the public direction-by-mode cohort, connection, and equal-demand disruption tables. `charter_gate.py` is the conditional procurement gate; it neither predicts benefits from a live queue nor automatically authorizes an award.
