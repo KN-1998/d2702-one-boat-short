@@ -2,13 +2,58 @@
 from collections import defaultdict
 from dataclasses import replace
 from unittest import TestCase
+from unittest.mock import patch
 
 from model import AlternateBerth, Case, simulate
 from q5_access import access_inputs, run_access
 from q5_followup import key, physical_cases, reference_queue
+from tools import verify_q5_access
 
 
 class AccessTest(TestCase):
+    def test_independent_verifier_rejects_empty_call_change_ledger(self):
+        read_rows = verify_q5_access.rows
+
+        def truncated_rows(suffix):
+            return [] if suffix == 'call_changes' else read_rows(suffix)
+
+        with patch.object(verify_q5_access, 'rows', side_effect=truncated_rows):
+            with self.assertRaisesRegex(AssertionError, 'missing sailed changes'):
+                verify_q5_access.verify()
+
+    def test_independent_verifier_rejects_missing_timing_only_change(self):
+        read_rows = verify_q5_access.rows
+
+        def truncated_rows(suffix):
+            records = read_rows(suffix)
+            if suffix == 'call_changes':
+                timing_only = next(row for row in records if (
+                    row['scenario'], row['trial'], row['minute'], row['route'], row['origin']
+                ) == ('center_S1_5m', 'all_advance_5m', '3550', 'BR', 'BR'))
+                for field in ('hull', 'origin_berth', 'destination_berth', 'load_start'):
+                    self.assertEqual(timing_only[f'ideal_{field}'], timing_only[f'trial_{field}'])
+                self.assertNotEqual(timing_only['ideal_ready_after'], timing_only['trial_ready_after'])
+                records.remove(timing_only)
+            return records
+
+        with patch.object(verify_q5_access, 'rows', side_effect=truncated_rows):
+            with self.assertRaisesRegex(AssertionError, 'call-change row count'):
+                verify_q5_access.verify()
+
+    def test_independent_verifier_rejects_censored_direction_with_recovery_time(self):
+        read_rows = verify_q5_access.rows
+
+        def mislabeled_rows(suffix):
+            records = read_rows(suffix)
+            if suffix == 'directions':
+                cleared = next(row for row in records if row['queue_recovery_status'] == 'cleared')
+                cleared['queue_recovery_status'] = 'queue_above_reference_at_cutoff'
+            return records
+
+        with patch.object(verify_q5_access, 'rows', side_effect=mislabeled_rows):
+            with self.assertRaisesRegex(AssertionError, 'invalid censored recovery'):
+                verify_q5_access.verify()
+
     def calls(self, allowed, confirmed_at, extra):
         audit = {}
         simulate(Case(), policy_audit=audit, call_audit=True,

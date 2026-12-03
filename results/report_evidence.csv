@@ -1,0 +1,131 @@
+question,source_file,source_row,source_column,value,unit,interpretation
+Q1,results/cases.csv,case=isolate_none,scheduled,301,sailings,Normal 96-hour scenario; completions end at the ferry destination.
+Q1,results/cases.csv,case=isolate_none,complete,94116,people,Normal 96-hour scenario; completions end at the ferry destination.
+Q1,results/cases.csv,case=isolate_none,in_transit,157,people,Normal 96-hour scenario; completions end at the ferry destination.
+Q1,results/final_cohorts.csv,"case=normal, route=BI, origin=SEA, mode=walk",arrived_people,17758,people,Model cohorts by direction and travel mode; vehicles and people are separate.
+Q1,results/final_cohorts.csv,"case=normal, route=BI, origin=SEA, mode=walk",completed_people,17758,people,Model cohorts by direction and travel mode; vehicles and people are separate.
+Q1,results/final_cohorts.csv,"case=normal, route=BI, origin=SEA, mode=walk",arrived_vehicles,0,vehicles,Model cohorts by direction and travel mode; vehicles and people are separate.
+Q1,results/final_cohorts.csv,"case=normal, route=BI, origin=SEA, mode=walk",wait_person_min,262020,person-minutes,Model cohorts by direction and travel mode; vehicles and people are separate.
+Q1,results/final_cohorts.csv,"case=normal, route=BI, origin=SEA, mode=vehicle_party",arrived_people,20183,people,Model cohorts by direction and travel mode; vehicles and people are separate.
+Q1,results/final_cohorts.csv,"case=normal, route=BI, origin=SEA, mode=vehicle_party",completed_people,20183,people,Model cohorts by direction and travel mode; vehicles and people are separate.
+Q1,results/final_cohorts.csv,"case=normal, route=BI, origin=SEA, mode=vehicle_party",arrived_vehicles,10121,vehicles,Model cohorts by direction and travel mode; vehicles and people are separate.
+Q1,results/final_cohorts.csv,"case=normal, route=BI, origin=SEA, mode=vehicle_party",wait_person_min,319330,person-minutes,Model cohorts by direction and travel mode; vehicles and people are separate.
+Q1,results/final_cohorts.csv,"case=normal, route=BI, origin=BI, mode=walk",arrived_people,17553,people,Model cohorts by direction and travel mode; vehicles and people are separate.
+Q1,results/final_cohorts.csv,"case=normal, route=BI, origin=BI, mode=walk",completed_people,17553,people,Model cohorts by direction and travel mode; vehicles and people are separate.
+Q1,results/final_cohorts.csv,"case=normal, route=BI, origin=BI, mode=walk",arrived_vehicles,0,vehicles,Model cohorts by direction and travel mode; vehicles and people are separate.
+Q1,results/final_cohorts.csv,"case=normal, route=BI, origin=BI, mode=walk",wait_person_min,263640,person-minutes,Model cohorts by direction and travel mode; vehicles and people are separate.
+Q1,results/final_cohorts.csv,"case=normal, route=BI, origin=BI, mode=vehicle_party",arrived_people,19413,people,Model cohorts by direction and travel mode; vehicles and people are separate.
+Q1,results/final_cohorts.csv,"case=normal, route=BI, origin=BI, mode=vehicle_party",completed_people,19413,people,Model cohorts by direction and travel mode; vehicles and people are separate.
+Q1,results/final_cohorts.csv,"case=normal, route=BI, origin=BI, mode=vehicle_party",arrived_vehicles,9730,vehicles,Model cohorts by direction and travel mode; vehicles and people are separate.
+Q1,results/final_cohorts.csv,"case=normal, route=BI, origin=BI, mode=vehicle_party",wait_person_min,291655,person-minutes,Model cohorts by direction and travel mode; vehicles and people are separate.
+Q1,results/final_cohorts.csv,"case=normal, route=BR, origin=SEA, mode=walk",arrived_people,4860,people,Model cohorts by direction and travel mode; vehicles and people are separate.
+Q1,results/final_cohorts.csv,"case=normal, route=BR, origin=SEA, mode=walk",completed_people,4860,people,Model cohorts by direction and travel mode; vehicles and people are separate.
+Q1,results/final_cohorts.csv,"case=normal, route=BR, origin=SEA, mode=walk",arrived_vehicles,0,vehicles,Model cohorts by direction and travel mode; vehicles and people are separate.
+Q1,results/final_cohorts.csv,"case=normal, route=BR, origin=SEA, mode=walk",wait_person_min,72300,person-minutes,Model cohorts by direction and travel mode; vehicles and people are separate.
+Q1,results/final_cohorts.csv,"case=normal, route=BR, origin=SEA, mode=vehicle_party",arrived_people,4777,people,Model cohorts by direction and travel mode; vehicles and people are separate.
+Q1,results/final_cohorts.csv,"case=normal, route=BR, origin=SEA, mode=vehicle_party",completed_people,4777,people,Model cohorts by direction and travel mode; vehicles and people are separate.
+Q1,results/final_cohorts.csv,"case=normal, route=BR, origin=SEA, mode=vehicle_party",arrived_vehicles,2948,vehicles,Model cohorts by direction and travel mode; vehicles and people are separate.
+Q1,results/final_cohorts.csv,"case=normal, route=BR, origin=SEA, mode=vehicle_party",wait_person_min,72010,person-minutes,Model cohorts by direction and travel mode; vehicles and people are separate.
+Q1,results/final_cohorts.csv,"case=normal, route=BR, origin=BR, mode=walk",arrived_people,4860,people,Model cohorts by direction and travel mode; vehicles and people are separate.
+Q1,results/final_cohorts.csv,"case=normal, route=BR, origin=BR, mode=walk",completed_people,4779,people,Model cohorts by direction and travel mode; vehicles and people are separate.
+Q1,results/final_cohorts.csv,"case=normal, route=BR, origin=BR, mode=walk",arrived_vehicles,0,vehicles,Model cohorts by direction and travel mode; vehicles and people are separate.
+Q1,results/final_cohorts.csv,"case=normal, route=BR, origin=BR, mode=walk",wait_person_min,72300,person-minutes,Model cohorts by direction and travel mode; vehicles and people are separate.
+Q1,results/final_cohorts.csv,"case=normal, route=BR, origin=BR, mode=vehicle_party",arrived_people,4869,people,Model cohorts by direction and travel mode; vehicles and people are separate.
+Q1,results/final_cohorts.csv,"case=normal, route=BR, origin=BR, mode=vehicle_party",completed_people,4793,people,Model cohorts by direction and travel mode; vehicles and people are separate.
+Q1,results/final_cohorts.csv,"case=normal, route=BR, origin=BR, mode=vehicle_party",arrived_vehicles,3006,vehicles,Model cohorts by direction and travel mode; vehicles and people are separate.
+Q1,results/final_cohorts.csv,"case=normal, route=BR, origin=BR, mode=vehicle_party",wait_person_min,73245,person-minutes,Model cohorts by direction and travel mode; vehicles and people are separate.
+Q2,results/final_disruption_summary.csv,case=surge_only,arrivals,95054,people,The same modeled arrivals are used in all selected disruption runs.
+Q2,results/final_disruption_summary.csv,case=surge_only,completed,94897,people,The same modeled arrivals are used in all selected disruption runs.
+Q2,results/final_disruption_summary.csv,case=surge_only,sailed,301,sailings,The same modeled arrivals are used in all selected disruption runs.
+Q2,results/final_disruption_summary.csv,case=surge_only,wait_person_min,1503225,person-minutes,The same modeled arrivals are used in all selected disruption runs.
+Q2,results/final_disruption_summary.csv,case=surge_vessels,arrivals,95054,people,The same modeled arrivals are used in all selected disruption runs.
+Q2,results/final_disruption_summary.csv,case=surge_vessels,completed,94897,people,The same modeled arrivals are used in all selected disruption runs.
+Q2,results/final_disruption_summary.csv,case=surge_vessels,sailed,267,sailings,The same modeled arrivals are used in all selected disruption runs.
+Q2,results/final_disruption_summary.csv,case=surge_vessels,wait_person_min,6189520,person-minutes,The same modeled arrivals are used in all selected disruption runs.
+Q2,results/final_disruption_summary.csv,case=surge_S1,arrivals,95054,people,The same modeled arrivals are used in all selected disruption runs.
+Q2,results/final_disruption_summary.csv,case=surge_S1,completed,94897,people,The same modeled arrivals are used in all selected disruption runs.
+Q2,results/final_disruption_summary.csv,case=surge_S1,sailed,287,sailings,The same modeled arrivals are used in all selected disruption runs.
+Q2,results/final_disruption_summary.csv,case=surge_S1,wait_person_min,2533855,person-minutes,The same modeled arrivals are used in all selected disruption runs.
+Q2,results/final_disruption_summary.csv,case=combined,arrivals,95054,people,The same modeled arrivals are used in all selected disruption runs.
+Q2,results/final_disruption_summary.csv,case=combined,completed,94897,people,The same modeled arrivals are used in all selected disruption runs.
+Q2,results/final_disruption_summary.csv,case=combined,sailed,253,sailings,The same modeled arrivals are used in all selected disruption runs.
+Q2,results/final_disruption_summary.csv,case=combined,wait_person_min,7220150,person-minutes,The same modeled arrivals are used in all selected disruption runs.
+Q2,results/final_disruption_summary.csv,case=combined_early_S1,arrivals,95054,people,The same modeled arrivals are used in all selected disruption runs.
+Q2,results/final_disruption_summary.csv,case=combined_early_S1,completed,94897,people,The same modeled arrivals are used in all selected disruption runs.
+Q2,results/final_disruption_summary.csv,case=combined_early_S1,sailed,257,sailings,The same modeled arrivals are used in all selected disruption runs.
+Q2,results/final_disruption_summary.csv,case=combined_early_S1,wait_person_min,6599940,person-minutes,The same modeled arrivals are used in all selected disruption runs.
+Q2,results/final_disruption_summary.csv,case=combined_S3,arrivals,95054,people,The same modeled arrivals are used in all selected disruption runs.
+Q2,results/final_disruption_summary.csv,case=combined_S3,completed,91627,people,The same modeled arrivals are used in all selected disruption runs.
+Q2,results/final_disruption_summary.csv,case=combined_S3,sailed,247,sailings,The same modeled arrivals are used in all selected disruption runs.
+Q2,results/final_disruption_summary.csv,case=combined_S3,wait_person_min,16759845,person-minutes,The same modeled arrivals are used in all selected disruption runs.
+Q2,results/final_disruption_directions.csv,"case=combined, route=BI, origin=SEA",car_max_gap_min,115,minutes,Recovery is direction-specific and timed after the final physical restriction ends.
+Q2,results/final_disruption_directions.csv,"case=combined, route=BI, origin=SEA",recovery_delay_min,1295,minutes,Recovery is direction-specific and timed after the final physical restriction ends.
+Q2,results/final_disruption_directions.csv,"case=combined, route=BI, origin=BI",car_max_gap_min,115,minutes,Recovery is direction-specific and timed after the final physical restriction ends.
+Q2,results/final_disruption_directions.csv,"case=combined, route=BI, origin=BI",recovery_delay_min,0,minutes,Recovery is direction-specific and timed after the final physical restriction ends.
+Q2,results/final_disruption_directions.csv,"case=combined, route=BR, origin=SEA",car_max_gap_min,595,minutes,Recovery is direction-specific and timed after the final physical restriction ends.
+Q2,results/final_disruption_directions.csv,"case=combined, route=BR, origin=SEA",recovery_delay_min,695,minutes,Recovery is direction-specific and timed after the final physical restriction ends.
+Q2,results/final_disruption_directions.csv,"case=combined, route=BR, origin=BR",car_max_gap_min,605,minutes,Recovery is direction-specific and timed after the final physical restriction ends.
+Q2,results/final_disruption_directions.csv,"case=combined, route=BR, origin=BR",recovery_delay_min,530,minutes,Recovery is direction-specific and timed after the final physical restriction ends.
+Q2,results/final_connections.csv,case=surge_only,tested,4608,conditional connection opportunities,Clock-only onward test with assumed transfer time; traveler connections were unobserved.
+Q2,results/final_connections.csv,case=surge_only,missed_original,0,conditional connection opportunities,Clock-only onward test with assumed transfer time; traveler connections were unobserved.
+Q2,results/final_connections.csv,case=combined,tested,4608,conditional connection opportunities,Clock-only onward test with assumed transfer time; traveler connections were unobserved.
+Q2,results/final_connections.csv,case=combined,missed_original,1125,conditional connection opportunities,Clock-only onward test with assumed transfer time; traveler connections were unobserved.
+Q3,results/cases.csv,case=fixed_V0P0,exposure_min,7220150,person-minutes,Central scenario with no charter; the route gap is the worst daytime direction.
+Q3,results/cases.csv,case=fixed_V0P0,BI_car_max_day_gap,115,minutes,Central scenario with no charter; the route gap is the worst daytime direction.
+Q3,results/cases.csv,case=fixed_V0P0,BR_car_max_day_gap,605,minutes,Central scenario with no charter; the route gap is the worst daytime direction.
+Q3,results/cases.csv,case=lendBI_V0P0,exposure_min,8166760,person-minutes,Central scenario with no charter; the route gap is the worst daytime direction.
+Q3,results/cases.csv,case=lendBI_V0P0,BI_car_max_day_gap,105,minutes,Central scenario with no charter; the route gap is the worst daytime direction.
+Q3,results/cases.csv,case=lendBI_V0P0,BR_car_max_day_gap,960,minutes,Central scenario with no charter; the route gap is the worst daytime direction.
+Q3,results/cases.csv,case=lendBR_V0P0,exposure_min,39651590,person-minutes,Central scenario with no charter; the route gap is the worst daytime direction.
+Q3,results/cases.csv,case=lendBR_V0P0,BI_car_max_day_gap,960,minutes,Central scenario with no charter; the route gap is the worst daytime direction.
+Q3,results/cases.csv,case=lendBR_V0P0,BR_car_max_day_gap,605,minutes,Central scenario with no charter; the route gap is the worst daytime direction.
+Q4,results/q4_mobilization_grid.csv,"environment=central, package=reserve, mobilize_hours_after_outage=8",saved_wait_person_min,3370705,person-minutes,Common eight-hour readiness case; savings are relative to the same no-charter baseline.
+Q4,results/q4_mobilization_grid.csv,"environment=central, package=reserve, mobilize_hours_after_outage=8",BR_car_max,605,minutes,Common eight-hour readiness case; savings are relative to the same no-charter baseline.
+Q4,results/q4_mobilization_grid.csv,"environment=central, package=reserve, mobilize_hours_after_outage=8",BR_passenger_max,605,minutes,Common eight-hour readiness case; savings are relative to the same no-charter baseline.
+Q4,results/q4_mobilization_grid.csv,"environment=central, package=one_foot, mobilize_hours_after_outage=8",saved_wait_person_min,285065,person-minutes,Common eight-hour readiness case; savings are relative to the same no-charter baseline.
+Q4,results/q4_mobilization_grid.csv,"environment=central, package=one_foot, mobilize_hours_after_outage=8",BR_car_max,605,minutes,Common eight-hour readiness case; savings are relative to the same no-charter baseline.
+Q4,results/q4_mobilization_grid.csv,"environment=central, package=one_foot, mobilize_hours_after_outage=8",BR_passenger_max,175,minutes,Common eight-hour readiness case; savings are relative to the same no-charter baseline.
+Q4,results/q4_mobilization_grid.csv,"environment=central, package=two_foot, mobilize_hours_after_outage=8",saved_wait_person_min,372500,person-minutes,Common eight-hour readiness case; savings are relative to the same no-charter baseline.
+Q4,results/q4_mobilization_grid.csv,"environment=central, package=two_foot, mobilize_hours_after_outage=8",BR_car_max,605,minutes,Common eight-hour readiness case; savings are relative to the same no-charter baseline.
+Q4,results/q4_mobilization_grid.csv,"environment=central, package=two_foot, mobilize_hours_after_outage=8",BR_passenger_max,125,minutes,Common eight-hour readiness case; savings are relative to the same no-charter baseline.
+Q4,results/q4_mobilization_grid.csv,"environment=central, package=reserve_one_foot, mobilize_hours_after_outage=8",saved_wait_person_min,3630660,person-minutes,Common eight-hour readiness case; savings are relative to the same no-charter baseline.
+Q4,results/q4_mobilization_grid.csv,"environment=central, package=reserve_one_foot, mobilize_hours_after_outage=8",BR_car_max,605,minutes,Common eight-hour readiness case; savings are relative to the same no-charter baseline.
+Q4,results/q4_mobilization_grid.csv,"environment=central, package=reserve_one_foot, mobilize_hours_after_outage=8",BR_passenger_max,175,minutes,Common eight-hour readiness case; savings are relative to the same no-charter baseline.
+Q4,results/q4_mobilization_grid.csv,"environment=central, package=reserve_two_foot, mobilize_hours_after_outage=8",saved_wait_person_min,3711475,person-minutes,Common eight-hour readiness case; savings are relative to the same no-charter baseline.
+Q4,results/q4_mobilization_grid.csv,"environment=central, package=reserve_two_foot, mobilize_hours_after_outage=8",BR_car_max,605,minutes,Common eight-hour readiness case; savings are relative to the same no-charter baseline.
+Q4,results/q4_mobilization_grid.csv,"environment=central, package=reserve_two_foot, mobilize_hours_after_outage=8",BR_passenger_max,125,minutes,Common eight-hour readiness case; savings are relative to the same no-charter baseline.
+Q5,results/q5_summary.csv,"scenario=central, policy=fixed",wait_person_min,7220150,person-minutes,The 165-minute model target applies to both directions on each route.
+Q5,results/q5_summary.csv,"scenario=central, policy=fixed",delta_wait_vs_fixed,0,person-minutes,The 165-minute model target applies to both directions on each route.
+Q5,results/q5_summary.csv,"scenario=central, policy=fixed",BI_car_target_met,1,0/1,The 165-minute model target applies to both directions on each route.
+Q5,results/q5_summary.csv,"scenario=central, policy=fixed",BR_car_target_met,0,0/1,The 165-minute model target applies to both directions on each route.
+Q5,results/q5_summary.csv,"scenario=central, policy=fixed",loan_departures,0,sailings,The 165-minute model target applies to both directions on each route.
+Q5,results/q5_summary.csv,"scenario=central, policy=adaptive",wait_person_min,7816125,person-minutes,The 165-minute model target applies to both directions on each route.
+Q5,results/q5_summary.csv,"scenario=central, policy=adaptive",delta_wait_vs_fixed,595975,person-minutes,The 165-minute model target applies to both directions on each route.
+Q5,results/q5_summary.csv,"scenario=central, policy=adaptive",BI_car_target_met,1,0/1,The 165-minute model target applies to both directions on each route.
+Q5,results/q5_summary.csv,"scenario=central, policy=adaptive",BR_car_target_met,0,0/1,The 165-minute model target applies to both directions on each route.
+Q5,results/q5_summary.csv,"scenario=central, policy=adaptive",loan_departures,0,sailings,The 165-minute model target applies to both directions on each route.
+Q5,results/q5_summary.csv,"scenario=central, policy=guarded",wait_person_min,7220150,person-minutes,The 165-minute model target applies to both directions on each route.
+Q5,results/q5_summary.csv,"scenario=central, policy=guarded",delta_wait_vs_fixed,0,person-minutes,The 165-minute model target applies to both directions on each route.
+Q5,results/q5_summary.csv,"scenario=central, policy=guarded",BI_car_target_met,1,0/1,The 165-minute model target applies to both directions on each route.
+Q5,results/q5_summary.csv,"scenario=central, policy=guarded",BR_car_target_met,0,0/1,The 165-minute model target applies to both directions on each route.
+Q5,results/q5_summary.csv,"scenario=central, policy=guarded",loan_departures,0,sailings,The 165-minute model target applies to both directions on each route.
+Q5,results/q5_access_directions.csv,"scenario=overlap_S3_10m, trial=all_advance_0m, route=BI, origin=SEA",car_max_gap_min,115,minutes,Waiting is measured at hour 96; recovery compares with the same-arrival reference.
+Q5,results/q5_access_directions.csv,"scenario=overlap_S3_10m, trial=all_advance_0m, route=BI, origin=SEA",waiting,1735,people,Waiting is measured at hour 96; recovery compares with the same-arrival reference.
+Q5,results/q5_access_directions.csv,"scenario=overlap_S3_10m, trial=all_advance_0m, route=BI, origin=SEA",queue_recovery_status,queue_above_reference_at_cutoff,status,Waiting is measured at hour 96; recovery compares with the same-arrival reference.
+Q5,results/q5_access_directions.csv,"scenario=overlap_S3_10m, trial=all_advance_0m, route=BI, origin=BI",car_max_gap_min,115,minutes,Waiting is measured at hour 96; recovery compares with the same-arrival reference.
+Q5,results/q5_access_directions.csv,"scenario=overlap_S3_10m, trial=all_advance_0m, route=BI, origin=BI",waiting,684,people,Waiting is measured at hour 96; recovery compares with the same-arrival reference.
+Q5,results/q5_access_directions.csv,"scenario=overlap_S3_10m, trial=all_advance_0m, route=BI, origin=BI",queue_recovery_status,queue_above_reference_at_cutoff,status,Waiting is measured at hour 96; recovery compares with the same-arrival reference.
+Q5,results/q5_access_directions.csv,"scenario=overlap_S3_10m, trial=all_advance_0m, route=BR, origin=SEA",car_max_gap_min,165,minutes,Waiting is measured at hour 96; recovery compares with the same-arrival reference.
+Q5,results/q5_access_directions.csv,"scenario=overlap_S3_10m, trial=all_advance_0m, route=BR, origin=SEA",waiting,0,people,Waiting is measured at hour 96; recovery compares with the same-arrival reference.
+Q5,results/q5_access_directions.csv,"scenario=overlap_S3_10m, trial=all_advance_0m, route=BR, origin=SEA",queue_recovery_status,cleared,status,Waiting is measured at hour 96; recovery compares with the same-arrival reference.
+Q5,results/q5_access_directions.csv,"scenario=overlap_S3_10m, trial=all_advance_0m, route=BR, origin=BR",car_max_gap_min,160,minutes,Waiting is measured at hour 96; recovery compares with the same-arrival reference.
+Q5,results/q5_access_directions.csv,"scenario=overlap_S3_10m, trial=all_advance_0m, route=BR, origin=BR",waiting,0,people,Waiting is measured at hour 96; recovery compares with the same-arrival reference.
+Q5,results/q5_access_directions.csv,"scenario=overlap_S3_10m, trial=all_advance_0m, route=BR, origin=BR",queue_recovery_status,cleared,status,Waiting is measured at hour 96; recovery compares with the same-arrival reference.
+BR2 example,results/q5_bremerton_audit.csv,"role=post_reopening_leg, minute=4145, hull=BR2",load_start,4143,model minutes,"Day 3 at 21:05, Seattle to Bremerton; counts describe this sailing and its queue."
+BR2 example,results/q5_bremerton_audit.csv,"role=post_reopening_leg, minute=4145, hull=BR2",ready_after,4208,model minutes,"Day 3 at 21:05, Seattle to Bremerton; counts describe this sailing and its queue."
+BR2 example,results/q5_bremerton_audit.csv,"role=post_reopening_leg, minute=4145, hull=BR2",before_people,1527,people,"Day 3 at 21:05, Seattle to Bremerton; counts describe this sailing and its queue."
+BR2 example,results/q5_bremerton_audit.csv,"role=post_reopening_leg, minute=4145, hull=BR2",before_cars,498,vehicles,"Day 3 at 21:05, Seattle to Bremerton; counts describe this sailing and its queue."
+BR2 example,results/q5_bremerton_audit.csv,"role=post_reopening_leg, minute=4145, hull=BR2",boarded_people,949,people,"Day 3 at 21:05, Seattle to Bremerton; counts describe this sailing and its queue."
+BR2 example,results/q5_bremerton_audit.csv,"role=post_reopening_leg, minute=4145, hull=BR2",boarded_cars,144,vehicles,"Day 3 at 21:05, Seattle to Bremerton; counts describe this sailing and its queue."
+BR2 example,results/q5_bremerton_audit.csv,"role=post_reopening_leg, minute=4145, hull=BR2",after_people,578,people,"Day 3 at 21:05, Seattle to Bremerton; counts describe this sailing and its queue."
+BR2 example,results/q5_bremerton_audit.csv,"role=post_reopening_leg, minute=4145, hull=BR2",after_cars,354,vehicles,"Day 3 at 21:05, Seattle to Bremerton; counts describe this sailing and its queue."

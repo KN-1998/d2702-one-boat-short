@@ -36,3 +36,7 @@ See the field-facing operations note in `docs/operations-note.md` and the equal-
 [版本更新（2026-12-02）](docs/版本更新.md) records what changed from the `6758281` handoff to the `3028b0b` model snapshot.
 
 [五问建模完整版](docs/建模完整版.md) ties the original two equations and their adaptations to the five decisions, audited evidence, sensitivities and limits. `python final_audit.py` regenerates the public direction-by-mode cohort, connection, and equal-demand disruption tables. `charter_gate.py` is the conditional procurement gate; it neither predicts benefits from a live queue nor automatically authorizes an award.
+
+From a Git checkout, run `python tools/verify_public.py` for the public release check. It rebuilds the published public outputs in a temporary directory, compares them with the checkout, runs the unit tests, and audits a 32-environment stress sample. Its S2 verifier checks the published overlap between vehicle-gap compliance and queue recovery directly from the four directional records. The fare-based tables and full stress summary are separate reproduction paths described above and in `docs/长跑验收.md`.
+
+Run `python tools/report_evidence.py` to regenerate [the evidence table for the English report](results/report_evidence.csv). Each row records the question, exact source table and row key, field, value, unit and interpretation. The table uses published results, including the BR2 worked example. Run `python tools/verify_q5_access.py` for the S2 gap and recovery counts across the eight physical scenarios.
