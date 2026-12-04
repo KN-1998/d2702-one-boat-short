@@ -10,7 +10,7 @@ FIELDS = ('question', 'source_file', 'source_row', 'source_column', 'value', 'un
 DIRECTIONS = (('BI', 'SEA'), ('BI', 'BI'), ('BR', 'SEA'), ('BR', 'BR'))
 
 
-def select(results, question, filename, keys, columns, interpretation, *, paired_by=None):
+def select(results, question, filename, keys, columns, interpretation, *, paired_by=None, blank_labels=None):
     with (results / filename).open(encoding='utf-8', newline='') as stream:
         source_rows = list(csv.DictReader(stream))
 
@@ -29,9 +29,12 @@ def select(results, question, filename, keys, columns, interpretation, *, paired
 
     for label, row in selected:
         for column, unit in columns.items():
-            if row[column] == '':
-                raise ValueError(f'{filename}: {label} has no value for {column}')
-            yield (question, f'results/{filename}', label, column, row[column], unit, interpretation)
+            value = row[column]
+            if value == '':
+                if blank_labels is None or column not in blank_labels:
+                    raise ValueError(f'{filename}: {label} has no value for {column}')
+                value = blank_labels[column]
+            yield (question, f'results/{filename}', label, column, value, unit, interpretation)
 
 
 def evidence_rows(results):
@@ -86,6 +89,7 @@ def evidence_rows(results):
                        for route, origin in DIRECTIONS],
                       {'car_max_gap_min': 'minutes', 'waiting': 'people', 'queue_recovery_status': 'status'},
                       'Waiting is measured at hour 96; recovery compares with the same-arrival reference.')
+    yield from s2_timing_rows(results)
 
     yield from select(results, 'BR2 example', 'q5_bremerton_audit.csv',
                       [{'role': 'post_reopening_leg', 'minute': '4145', 'hull': 'BR2'}],
@@ -93,6 +97,38 @@ def evidence_rows(results):
                        'before_people': 'people', 'before_cars': 'vehicles', 'boarded_people': 'people',
                        'boarded_cars': 'vehicles', 'after_people': 'people', 'after_cars': 'vehicles'},
                       'Day 3 at 21:05, Seattle to Bremerton; counts describe this sailing and its queue.')
+
+
+def s2_timing_rows(results):
+    trials = ('all_advance_5m', 'all_at_closure_5m')
+    center = [{'scenario': 'center_S1_5m', 'trial': trial} for trial in trials]
+    yield from select(results, 'Q5', 'q5_access_inputs.csv', center,
+                      {'confirmation_at_min': 'model minutes', 'extra_s2_operation_min': 'minutes per S2 operation'},
+                      'Same physical and demand scenario with fixed assignments and full-fleet permission.',
+                      paired_by='block_sha256')
+    yield from select(results, 'Q5', 'q5_access_summary.csv', center,
+                      {'sailed': 'sailings', 's2_calls': 'sailings', 'completed': 'people',
+                       'wait_person_min': 'person-minutes', 'directions_target_missed': 'directions'},
+                      'The frozen sequential dispatcher is compared at two permission times.')
+    yield from select(results, 'Q5', 'q5_access_directions.csv',
+                      [dict(key, route=route, origin=origin) for key in center for route, origin in DIRECTIONS],
+                      {'car_max_gap_min': 'minutes', 'wait_person_min': 'person-minutes',
+                       'queue_recovery_status': 'status'},
+                      'Waiting, vehicle-service gaps, and queue recovery are reported by direction.')
+
+    call_keys = [dict(key, minute=minute, route='BR', origin='BR')
+                 for key in center for minute in ('3550', '3690')]
+    without_access = dict(scenario='center_S1_5m', trial='none', minute='3550', route='BR', origin='BR')
+    yield from select(results, 'Q5', 'q5_access_call_changes.csv', [without_access, *call_keys],
+                      {'trial_hull': 'vessel'},
+                      'A present change record with an empty trial hull means the sailing did not run.',
+                      blank_labels={'trial_hull': 'not sailed'})
+    sailed_calls = [dict(key, minute=minute, route='BR', origin='BR')
+                    for key, minute in zip(center, ('3550', '3690'))]
+    yield from select(results, 'Q5', 'q5_access_call_changes.csv', sailed_calls,
+                      {'trial_destination_berth': 'berth', 'trial_load_start': 'model minutes',
+                       'trial_ready_after': 'model minutes'},
+                      'Recorded loading and ready times for the sailings that ran.')
 
 
 def write_evidence(results=RESULTS):

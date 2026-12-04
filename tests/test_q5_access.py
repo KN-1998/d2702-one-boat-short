@@ -54,6 +54,22 @@ class AccessTest(TestCase):
             with self.assertRaisesRegex(AssertionError, 'invalid censored recovery'):
                 verify_q5_access.verify()
 
+    def test_independent_verifier_rejects_unmatched_authorization_timing_policy(self):
+        read_rows = verify_q5_access.rows
+
+        def mismatched_rows(suffix):
+            records = read_rows(suffix)
+            if suffix == 'inputs':
+                trial = next(row for row in records if verify_q5_access.key(row) == (
+                    'center_S1_5m', 'all_at_closure_5m'
+                ))
+                trial['policy'] = 'adaptive'
+            return records
+
+        with patch.object(verify_q5_access, 'rows', side_effect=mismatched_rows):
+            with self.assertRaisesRegex(AssertionError, 'unmatched authorization timing inputs'):
+                verify_q5_access.verify()
+
     def calls(self, allowed, confirmed_at, extra):
         audit = {}
         simulate(Case(), policy_audit=audit, call_audit=True,
